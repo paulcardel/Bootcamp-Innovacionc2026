@@ -1,0 +1,30 @@
+{
+  "examples": [
+    {
+      "name": "ReVaso",
+      "route": "hibrido",
+      "file": "revaso.json"
+    },
+    {
+      "name": "ReciclaConecta",
+      "route": "servicio",
+      "file": "reciclaconecta.json"
+    },
+    {
+      "name": "BioCiclo",
+      "route": "producto",
+      "file": "biociclo.json"
+    },
+    {
+      "name": "RíoAlerta",
+      "route": "aplicacion",
+      "file": "rioalerta.json"
+    },
+    {
+      "name": "ReVaso V1 de demostración (etiquetas ambiguas)",
+      "route": "hibrido",
+      "file": "revaso_inicial.json"
+    }
+  ],
+  "note": "Casos ficticios, no evidencia de usuarios"
+}

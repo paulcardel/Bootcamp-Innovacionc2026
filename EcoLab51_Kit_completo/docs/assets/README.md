@@ -1,0 +1,1 @@
+Diagramas SVG originales de las cuatro rutas, diseñados como esquemas pedagógicos (no imágenes de productos reales ni resultados de IA). Pueden abrirse en navegador. Para un producto físico, crear imagen propia autorizada y cargar PNG/JPEG/WebP local. No subir imágenes de estudiantes al repositorio.

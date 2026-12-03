@@ -1,0 +1,29 @@
+{
+  "request_id": "ID_DE_EJEMPLO",
+  "revision": 0,
+  "patch": {
+    "nombre": "ReVaso",
+    "valor": "Pide y devuelve un vaso reutilizable.",
+    "ruta": "hibrido",
+    "hipotesis": "El usuario comprende cómo pedir y devolver",
+    "tarea": "Solicita y devuelve un vaso",
+    "criterio": "Completa las dos acciones y explica dónde devuelve",
+    "pasos": [
+      "Solicita un vaso",
+      "Usa el vaso",
+      "Devuelve en un punto ficticio de la cafetería"
+    ],
+    "modo": "doble",
+    "pregunta": "Objeto",
+    "opciones": [
+      "Vaso reutilizable"
+    ],
+    "accion": "Pedir vaso",
+    "resultado": "Préstamo simulado",
+    "segunda_accion": "Devolver vaso",
+    "segundo_resultado": "Devolución simulada",
+    "limite": "Higiene, costos y demanda pendientes",
+    "respuestas": []
+  },
+  "fuente": "contrato_local"
+}

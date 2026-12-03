@@ -1,0 +1,34 @@
+{
+  "nombre": "BioCiclo",
+  "ruta": "producto",
+  "problema": "Residuos orgánicos domésticos",
+  "usuario": "Hogares",
+  "solucion": "Recipiente conceptual para separar orgánicos",
+  "valor": "Separa restos de cocina para su gestión.",
+  "pasos": [
+    "Añade residuos adecuados",
+    "Cierra y revisa el recipiente",
+    "Consulta las indicaciones de uso; validación pendiente"
+  ],
+  "modo": "simple",
+  "pregunta": "¿Qué parte quieres conocer?",
+  "opciones": [
+    "Tapa",
+    "Recipiente",
+    "Zona de ventilación"
+  ],
+  "accion": "Explorar componente",
+  "resultado": "Componente conceptual: {opcion}",
+  "segunda_accion": "",
+  "segundo_resultado": "",
+  "limite": "Materiales, higiene, seguridad y fabricación",
+  "hipotesis": "El usuario comprende cómo acceder al recipiente conceptual",
+  "tarea": "Identifica la parte para añadir residuos y explica su uso",
+  "criterio": "Selecciona la tapa y explica cómo se añade material sin ayuda",
+  "hallazgo": "Caso ficticio; sin entrevistas reales.",
+  "respuestas": [
+    "Tapa: representa el acceso para añadir residuos.",
+    "Recipiente: representa el espacio para contener los residuos.",
+    "Ventilación: concepto por diseñar y comprobar; no garantiza compostaje."
+  ]
+}

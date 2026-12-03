@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EcoLab Bridge 5.1 - respuesta",
+  "type": "object",
+  "required": [
+    "request_id",
+    "revision",
+    "fuente",
+    "patch"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "patch": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "nombre": {
+          "type": "string",
+          "maxLength": 60,
+          "pattern": "^[^<>]*$"
+        },
+        "valor": {
+          "type": "string",
+          "maxLength": 180,
+          "pattern": "^[^<>]*$"
+        },
+        "pasos": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[^<>]*\\S[^<>]*$"
+          }
+        },
+        "modo": {
+          "enum": [
+            "simple",
+            "doble"
+          ]
+        },
+        "pregunta": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[^<>]*$"
+        },
+        "opciones": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^<>]*\\S[^<>]*$"
+          }
+        },
+        "accion": {
+          "type": "string",
+          "maxLength": 48,
+          "pattern": "^[^<>]*$"
+        },
+        "resultado": {
+          "type": "string",
+          "maxLength": 180,
+          "pattern": "^[^<>]*$"
+        },
+        "segunda_accion": {
+          "type": "string",
+          "maxLength": 48,
+          "pattern": "^[^<>]*$"
+        },
+        "segundo_resultado": {
+          "type": "string",
+          "maxLength": 180,
+          "pattern": "^[^<>]*$"
+        },
+        "limite": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^[^<>]*$"
+        },
+        "ruta": {
+          "enum": [
+            "producto",
+            "servicio",
+            "aplicacion",
+            "hibrido"
+          ]
+        },
+        "hipotesis": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^[^<>]*$"
+        },
+        "tarea": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^[^<>]*$"
+        },
+        "criterio": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^[^<>]*$"
+        },
+        "respuestas": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "^[^<>]*\\S[^<>]*$"
+          }
+        }
+      }
+    },
+    "fuente": {
+      "enum": [
+        "modulo_leido",
+        "modulo_no_accesible",
+        "contrato_local"
+      ]
+    }
+  }
+}
