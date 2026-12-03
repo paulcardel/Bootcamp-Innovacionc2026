@@ -1,0 +1,29 @@
+{
+  "nombre": "ReciclaConecta",
+  "ruta": "servicio",
+  "problema": "Dificultad para entregar reciclables",
+  "usuario": "Hogares",
+  "solucion": "Coordinar entregas a recicladores",
+  "valor": "Organiza una entrega de material.",
+  "pasos": [
+    "Separa el material",
+    "Selecciona el tipo",
+    "Simula la entrega"
+  ],
+  "modo": "simple",
+  "pregunta": "Material",
+  "opciones": [
+    "Papel y cartón",
+    "Plástico",
+    "Metal"
+  ],
+  "accion": "Simular entrega",
+  "resultado": "Entrega de {opcion} simulada",
+  "segunda_accion": "",
+  "segundo_resultado": "",
+  "limite": "Acuerdos, logística y clasificación",
+  "hipotesis": "El usuario comprende cómo entregar",
+  "tarea": "Elige un material y solicita la entrega",
+  "criterio": "Completa la solicitud y explica el siguiente paso",
+  "hallazgo": "Caso ficticio; sin entrevistas reales."
+}

@@ -1,0 +1,27 @@
+{
+  "nombre": "ReVaso",
+  "ruta": "hibrido",
+  "problema": "Vasos desechables",
+  "usuario": "Estudiantes de cafetería",
+  "solucion": "Préstamo de vasos reutilizables",
+  "valor": "Pide, usa y devuelve un vaso.",
+  "pasos": [
+    "Solicita un vaso",
+    "Utiliza tu vaso",
+    "Devuelve en la cafetería (punto ficticio)"
+  ],
+  "modo": "doble",
+  "pregunta": "Operación",
+  "opciones": [
+    "Vaso reutilizable"
+  ],
+  "accion": "Pedir vaso",
+  "resultado": "Préstamo simulado",
+  "segunda_accion": "Devolver vaso",
+  "segundo_resultado": "Devolución simulada",
+  "limite": "Higiene, logística, demanda y costos",
+  "hipotesis": "El usuario comprende el préstamo y devolución",
+  "tarea": "Solicita y devuelve un vaso",
+  "criterio": "Completa ambas acciones y explica dónde devolver sin ayuda",
+  "hallazgo": "Caso ficticio; sin entrevistas reales."
+}

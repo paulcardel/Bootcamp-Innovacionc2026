@@ -1,0 +1,16 @@
+{
+  "version": "5.1",
+  "entry": "SUPER_SKILL.txt",
+  "modules": {
+    "teoria": "teoria.txt",
+    "construir": "construir.txt",
+    "mejorar": "mejorar.txt",
+    "validacion": "validacion.txt",
+    "seguridad": "seguridad.txt",
+    "imagenes": "imagenes.txt",
+    "recursos": "recursos.txt"
+  },
+  "protocol": "bridge.schema.json",
+  "examples": "../examples/index.json",
+  "note": "Construir y mejorar incorporan reglas comunes. Consultar solo el módulo de la tarea."
+}

@@ -1,0 +1,6 @@
+IDEA → PROTOTIPO → EXPERIMENTO → APRENDIZAJE
+Una idea describe una solución; un prototipo es una representación que permite observar una interacción o comprensión. Un producto mínimo viable (PMV) es una versión o experimento mínimo que permite aprender sobre hipótesis con clientes. Una maqueta no demuestra por sí sola viabilidad comercial, técnica ni ambiental.
+Ejemplo ficticio ReVaso: préstamo de vasos. Hipótesis: el usuario entiende pedir y devolver. Tarea: pide y devuelve. Criterio: completa ambas acciones y explica dónde devolver sin ayuda. No demuestra intención de pago ni reducción de residuos.
+Prompt: contexto (problema, usuario, evidencia anónima), objetivo (tarea), formato (estructura), ejemplo (referencia breve), restricciones (datos ficticios, sin promesas). Herramientas: asistente conversacional para textos/código; Canva para diseño, generador de imágenes para boceto, Gamma para explicación visual, generador web para maqueta. No se necesita usar todas; solo acceso autorizado y supervisado. Verificar exactitud, legibilidad, interacción y privacidad. Declarar qué herramienta se usó realmente.
+
+Referencia conceptual: Eric Ries, The Lean Startup (2011); https://leanstartup.co/resources/articles/what-is-an-mvp/. Los tiempos y entregables proceden de la invitación del Bootcamp 2026.

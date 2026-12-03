@@ -1,0 +1,29 @@
+{
+  "nombre": "RíoAlerta",
+  "ruta": "aplicacion",
+  "problema": "Dificultad para comunicar observaciones ambientales",
+  "usuario": "Vecinos",
+  "solucion": "Simulación de un aviso ambiental",
+  "valor": "Representa una observación sin enviarla.",
+  "pasos": [
+    "Elige una observación",
+    "Revisa el aviso",
+    "Simula la confirmación"
+  ],
+  "modo": "simple",
+  "pregunta": "Observación ficticia",
+  "opciones": [
+    "Residuos visibles",
+    "Cambio de color",
+    "Residuos en orilla"
+  ],
+  "accion": "Simular aviso",
+  "resultado": "Aviso ficticio: {opcion}. No enviado.",
+  "segunda_accion": "",
+  "segundo_resultado": "",
+  "limite": "Canales oficiales, veracidad y seguridad",
+  "hipotesis": "El usuario comprende que el aviso es simulado",
+  "tarea": "Elige una observación y confirma",
+  "criterio": "Completa el aviso y reconoce que no fue enviado",
+  "hallazgo": "Caso ficticio; sin entrevistas reales."
+}
