@@ -1,27 +1,24 @@
-# EcoLab 5.1 | Ciudad Sostenible
-Repositorio listo para publicar como sitio estático. **No está publicado todavía**. Material para el taller del 4 de diciembre de 2026, 08:30–09:45. La aplicación, la skill y los módulos constituyen un ecosistema híbrido; no hay servidor de inferencia, API, credenciales, telemetría ni envío automático de proyectos.
+# EcoLab 5.2 · Ciudad Sostenible
 
-## Publicación (docente)
-1. Crea un repositorio público en tu cuenta GitHub (nombre sugerido `ecolab`). Sube los archivos de este repositorio, con `docs/` en la raíz. No publiques archivos personales, invitación firmada, ni entregas estudiantiles. Revisa permisos de publicación institucional.
-2. En Settings → Pages → Build and deployment, elige Deploy from a branch, rama `main`, carpeta `/docs`, Save. Usa la URL que GitHub muestre, no inventes una. Referencia: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
-3. Abre esa URL sin sesión (incógnito); confirma que la portada, `core/SUPER_SKILL.txt`, `core/construir.txt`, `core/mejorar.txt` y descargas funcionan. En github.io la aplicación detecta su URL base. En HTML local o un dominio personalizado, pega la URL pública real en Inicio y guárdala. La copia/descarga de la skill exige una URL válida.
-4. Prueba desde una cuenta gratuita autorizada, con una tarea ficticia. Si no lee la URL o se agota la cuota, sigue con el contrato autocontenido o constructor local. GitHub no reduce por sí mismo las cuotas.
-5. Para generar QR real y archivos de entrada ya configurados: instala `qrcode[pil]` (`python -m pip install 'qrcode[pil]'`), y ejecuta `python tools/preparar_distribucion.py https://TU-URL-REAL/`. El script verifica HTTP y contenido de los módulos antes de generar PNG y skill. Escanea el QR en un teléfono, verifica enlace y proyecta también la URL. Si prefieres, comparte directamente el enlace sin QR. No uses un QR que codifique un placeholder.
-6. Congela el código para el taller con una etiqueta Git `v5.1` y evita cambios mientras los equipos trabajan. Conserva una copia ZIP local de `docs/` en cada computadora. El proyecto se guarda localmente (según navegador), además de exportación JSON. No es un PWA ni garantiza recarga offline desde Pages: abre la copia HTML local si se pierde red.
+Taller de la Universidad de Cuenca del 4 de diciembre de 2026. Los equipos tienen 25 minutos para construir, 10 para probar y 10 para mejorar y entregar. Usan asistentes gratuitos autorizados y supervisados.
 
-## Estructura
-- `docs/index.html`: portal y aplicación autocontenida (HTML/CSS/JS); publicar desde `/docs`.
-- `docs/core/`: super skill, índice, módulos TXT cortos, protocolo y esquema.
-- `docs/student/`: skill ligera MD/TXT y guía. El portal añade las URLs reales al copiar o descargar la skill.
-- `docs/examples/`: cuatro casos ficticios JSON; `docs/assets/`: diagramas originales SVG.
-- `teacher/`: planificación, presentación LaTeX, ficha y control de calidad (no se sirven por Pages). En un repo público, estos archivos seguirán siendo visibles en GitHub; si requieren privacidad, mantenlos fuera del repo público.
-- `tools/`: generador QR y pruebas.
+- **EcoLab Core** conserva la super skill, módulos, ejemplos y recursos en GitHub.
+- **EcoLab Agent** es el Markdown que el estudiante adjunta al chat. Lleva las direcciones preconfiguradas.
+- **EcoLab Studio** crea tareas y conserva borradores, V1, V2 y evidencias en el navegador.
+- **EcoLab Bridge** mantiene el contrato 5.1. Copia una tarea, pega el JSON, revisa y aplica. El formato de proyecto sigue siendo `ecolab5`.
 
-## Referencias
-Invitación de la Carrera de Emprendimiento e Innovación, Universidad de Cuenca, 23/11/2026 (no se redistribuye el documento firmado); versiones docentes 3 y 4 (material local). Eric Ries, *The Lean Startup* (2011); https://leanstartup.co/resources/articles/what-is-an-mvp/. GitHub Pages, documentación anterior; OpenAI https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq y Google https://support.google.com/gemini/answer/16275805 para límites. Verificar permisos/condiciones de acceso de menores con la organización.
+## Publicación en GitHub Pages
 
-## Cambios 5.1
-Los módulos operativos incorporan reglas Core; el puente registra fuente declarada. El modo sin consulta usa una pauta breve. Se conserva el formato de proyecto ecolab5, con validación adicional. Las respuestas 5.0 no se aceptan: regenera la tarea. Descarga ZIP offline y verifica apertura real. El ZIP GitHub contiene solo material público (docs, README y herramienta QR); guía docente y pruebas van en el kit privado.
+1. Integra en `main` el PR de EcoLab 5.2 en [este repositorio](https://github.com/paulcardel/Bootcamp-Innovacionc2026).
+2. Con permisos de administración o mantenimiento, abre [Settings → Pages](https://github.com/paulcardel/Bootcamp-Innovacionc2026/settings/pages). En **Build and deployment → Source**, selecciona **GitHub Actions**.
+3. Abre **Actions → Publicar EcoLab Studio → Run workflow**, selecciona **main** y pulsa **Run workflow**. Si el despliegue del merge ya está en curso, revisa esa ejecución. El flujo publica exclusivamente `EcoLab511_GitHub/docs/`. [Configurar la fuente de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+4. Cuando el despliegue indique éxito, abre [el portal previsto](https://paulcardel.github.io/Bootcamp-Innovacionc2026/) en una ventana privada. Descarga el Agent y verifica que el chat autorizado abre una tarea ficticia de construcción y otra de mejora. Prueba también la respuesta con el contrato autocontenido si el chat carece de navegación. [Construcción](https://raw.githubusercontent.com/paulcardel/Bootcamp-Innovacionc2026/main/EcoLab511_GitHub/docs/core/construir.txt) · [Mejora](https://raw.githubusercontent.com/paulcardel/Bootcamp-Innovacionc2026/main/EcoLab511_GitHub/docs/core/mejorar.txt)
 
-## Ajuste de interfaz 5.1.1
-IA en construcción y mejora; contingencia local solo ante falta de acceso. Protocolo Bridge 5.1 y formato ecolab5 sin cambios. La prueba de URL desde HTML local puede fallar por CORS; verificar también los módulos directamente. No usar github.com/usuario/repo como base.
+Las direcciones de Studio están en el bloque `ecolab-config` de `docs/index.html`. Si se modifica una, actualiza el Agent Markdown y regenera los respaldos. Los archivos del kit docente siguen visibles en GitHub si el repositorio es público.
+
+## Contingencia y distribución docente
+
+- Descarga [el ZIP local](docs/student/kit-local.zip), extráelo completo y abre `index.html`. El Agent Markdown se descarga también desde ese Studio local. Conserva el ZIP en los equipos para trabajar durante una caída del portal o de la conexión.
+- Si un chat no admite adjuntos Markdown, usa [el Agent TXT](docs/student/ACTIVAR_ECOLAB.txt). Si la IA no accede al módulo, usa el contrato de la misma tarea. Cuando no haya acceso a ningún chat autorizado, registra la contingencia y trabaja con el constructor.
+- Desde la raíz del repositorio, ejecuta `python EcoLab511_GitHub/tools/preparar_distribucion.py zip` tras editar Studio o la guía. El comando sincroniza el TXT con el Markdown y empaqueta Studio, Agent, guía y material de apoyo del estudiante.
+- Tras publicar, puedes generar un QR verificado. Instala con `python -m pip install "qrcode[pil]"` y ejecuta `python EcoLab511_GitHub/tools/preparar_distribucion.py qr`. Escanea el QR antes de compartirlo.

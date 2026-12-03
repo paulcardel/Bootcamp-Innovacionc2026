@@ -1,13 +1,12 @@
-# EcoLab 5.1 · Guía de equipos
-1. Abre el portal (o el HTML local). Código E01–E07, no nombres. Recupera problema, usuario, solución y hallazgo anónimo.
-2. Decide ruta y prueba: hipótesis, tarea neutral, criterio observable. Con la IA autorizada y supervisada, pulsa «Pedir a la IA una primera versión». Copia el paquete; el paquete incluye las reglas y URL del módulo si está publicado. Al iniciar, copia o descarga la skill configurada con la URL pública. No envíes imágenes personales, contraseñas ni entrevistas completas.
-3. En el chat solicita solo el JSON. Pega la respuesta en Puente IA, declara herramienta, revisa antes/después y aplica. Si la IA falla, cancela con ejecución no confirmada y edita el constructor. No ejecutes código. Comprueba la interacción y guarda V1 antes de las 09:25.
-4. De 09:25 a 09:35: otro colegio prueba V1 con la tarea neutral. Mentor confirma el colegio; registra hechos reales.
-5. De 09:35 a 09:45: define cambio. Pide una segunda tarea IA y revisa la propuesta; edita si es necesario. Guarda V2 distinta, repite la prueba si puedes. Si no hubo prueba, marca revisión propia. No inventes resultados.
-6. Entrega V1, V2 (si existe), JSON recuperable y registro TXT al canal privado indicado. Si usaste otra herramienta o imagen, registra la instrucción literal en Entrega. Conserva copia local. Para finanzas: recursos por estimar y posible pagador.
+# EcoLab 5.2 · Guía de equipos
 
-La app no es IA generativa: el constructor trabaja con plantillas. No necesitas cuenta GitHub. El intercambio es manual; no comparte automáticamente datos con GitHub ni con la IA. Usar plataformas solo con autorización y supervisión. Si se acaba cuota, termina sin IA, con declaración honesta. Las imágenes de ejemplos son esquemas ficticios, no pruebas.
+1. Abre [EcoLab Studio](https://paulcardel.github.io/Bootcamp-Innovacionc2026/), descarga **EcoLab Agent (.md)** y adjunta **ACTIVAR_ECOLAB.md** en un chat autorizado y supervisado. Sigue las indicaciones del chat.
+2. **25 min · Construir.** Pulsa **Comenzar en Studio**. Usa tu código de equipo y registra el problema, usuario, solución y hallazgo anónimo. En Diseño, define qué se probará y pulsa **Pedir a la IA una primera versión**. Copia la tarea y envíala al mismo chat. Pega el JSON en Puente IA, indica la herramienta, revisa los cambios y aplica. Comprueba la vista interactiva y guarda V1.
+3. **10 min · Probar.** Pide a otro colegio que pruebe V1 con la tarea neutral. El mentor confirma que es otro colegio. Registra el resultado y lo que viste, con el código del equipo visitante.
+4. **10 min · Mejorar y entregar.** Elige un cambio y pulsa **Pedir una corrección a la IA**. Revisa y aplica la propuesta. Guarda V2, compara ambas versiones y repite la prueba si hay tiempo. Si la primera prueba quedó pendiente, registra el cambio como revisión propia. Entrega los HTML de V1 y V2 disponibles, el proyecto JSON y el registro TXT por el canal privado que indique el docente.
 
-**5.1:** elige consulta GitHub o contrato local en Puente IA antes de generar tarea. `fuente` es declaración de lectura, no prueba. Guarda JSON incluso con borrador incompleto. Si el chat falla, cancela; ejecución queda no confirmada. Registra por separado una instrucción que sí enviaste. Tras V2 se conserva la evidencia original; registra la reprueba.
+Si la IA no abre el módulo, puede responder con las instrucciones de la tarea. Pega el JSON en Studio como siempre. Si se agota la cuota, usa otro chat autorizado con la misma tarea. Si no tienes acceso a un chat, cancela el intercambio pendiente y ajusta el borrador con el constructor como contingencia. Registra lo que realmente ocurrió.
 
-**Ajuste 5.1.1:** en Inicio, guarda la URL pública real de GitHub Pages si utilizas un HTML descargado. Copia la skill solo cuando la URL esté configurada. Si el chat no navega, usa «IA sin navegación», no es un modo sin IA. Si no hay cuota ni otra cuenta autorizada, documenta la contingencia.
+Si el portal falla, pide al docente el respaldo local. Extrae todo el ZIP y abre **index.html**. La copia local genera las mismas tareas y puede recuperar tu proyecto desde **Recuperar proyecto**. Usa **Guardar JSON** también para respaldar borradores incompletos. Puedes abrir los prototipos HTML en el navegador.
+
+Usa solo datos anónimos. Mantén nombres, correos, contraseñas y entrevistas completas fuera de Studio y del chat. Studio guarda el proyecto en el navegador cuando el almacenamiento está disponible. Tú decides qué tarea enviar al chat y qué archivos entregar.

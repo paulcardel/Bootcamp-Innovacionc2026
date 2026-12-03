@@ -1,0 +1,36 @@
+name: Publicar EcoLab Studio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'EcoLab511_GitHub/docs/**'
+      - '.github/workflows/ecolab-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecolab-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: EcoLab511_GitHub/docs
+      - uses: actions/deploy-pages@v4
+        id: deployment
