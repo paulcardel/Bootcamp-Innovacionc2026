@@ -1,6 +1,7 @@
 'use strict';
 const pageNames={inicio:'Inicio',idea:'Idea',diseno:'Diseño',constructor:'Constructor',prueba:'Prueba',mejora:'Mejora',entrega:'Entrega'};
 let s=fresh(), page='inicio', approved=null, replacement=null, recovery='', migrationSource='', migrationBlocked=false, noticeTimer;
+const replyEdits=new Map();
 const create=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 function action(root,label,run) {
   const button=create('button',label);button.type='button';button.className='secondary';button.onclick=run;root.append(button);return button;
@@ -29,14 +30,18 @@ function storeMigration(raw) {
   try {localStorage.setItem('ecolab5_migration',raw);return true;}
   catch {return false;}
 }
-function invalidate() {
+function invalidate(reset=true) {
   approved=null;$('applyReply').disabled=true;$('diff').replaceChildren();
+  $('requestFix').hidden=$('fixInstructions').hidden=true;
+  if(reset)replyEdits.clear();
 }
 function archivePending(reason,validation=null) {
   const t=s.pending;if(!t)return;
   s.log.push({id:t.id,action:t.action,status:reason+' · '+t.sent,tool:t.tool,prompt:t.text,original:t.raw,
     ...(t.normalized?{normalizado:t.normalized}:{}),
-    ...(validation?{fuente:validation.object.fuente,response:validation.object}:{})});
+    ...(t.intentos?.length?{intentos:t.intentos}:{}),
+    ...(validation?{fuente:validation.object.fuente,response:validation.object,
+      ...(validation.corrections.length?{correcciones:validation.corrections}:{}),cambios:validation.changes}:{})});
   s.pending=null;s.descargaIniciada=false;invalidate();
 }
 function touch() {
@@ -58,7 +63,7 @@ function replaceWith(next,label,original=null) {
     showMigration();
     go(original||label==='Proyecto recuperado.'?resumeStage(s):'idea');notice(label);
   };
-  if(hasWork) $('replaceDialog').showModal();
+  if(hasWork) {$('replaceStatus').hidden=true;$('replaceDialog').showModal();}
   else {replacement();replacement=null;}
 }
 function showMigration() {
@@ -120,10 +125,11 @@ function text(root,key,{title,hint,disabled=false,onEdit=null}={}) {
 function choice(root,key,title,options,{hint='',disabled=false,update=null}={}) {
   return control(root,{id:'f_'+key,title,hint,options,value:s[key],disabled,set:value=>{s[key]=value;touch();update?.();}});
 }
-function ideaReady(){return ['problema','usuario','solucion'].every(k=>hasText(s[k]));}
+function nameReady(project){return hasText(project.proto.nombre)&&valueValid('nombre',project.proto.nombre);}
+function ideaReady(){return nameReady(s)&&['problema','usuario','solucion'].every(k=>hasText(s[k]));}
 function designReady(){return own(routes,s.ruta)&&designs.slice(1).every(k=>hasText(s[k]));}
 function stages(project) {
-  return {inicio:hasProject(project),idea:['problema','usuario','solucion'].every(k=>hasText(project[k])),
+  return {inicio:hasProject(project),idea:nameReady(project)&&['problema','usuario','solucion'].every(k=>hasText(project[k])),
     diseno:own(routes,project.ruta)&&designs.slice(1).every(k=>hasText(project[k])),
     constructor:!!project.v1,prueba:evidenceReady(project),mejora:!!project.v2};
 }
@@ -136,7 +142,7 @@ function renderNavigation() {
     button.querySelector('small').textContent=status;
     button.setAttribute('aria-label',pageNames[key]+' · '+status);
   }
-  $('progress').textContent=s.equipo+' · '+(s.demo?'Demostración ficticia · ':'')+(s.v2?'V1 y V2 guardadas':s.v1?'V1 guardada':'Borrador');
+  $('progress').textContent=s.equipo+' · '+(s.practica?'Práctica ficticia · ':s.demo?'Demostración ficticia · ':'')+(s.v2?'V1 y V2 guardadas':s.v1?'V1 guardada':'Borrador');
   const resume=$('resumeBridge');
   resume.hidden=!s.pending;
   $('recoverMigration').hidden=!migrationSource;
@@ -250,12 +256,22 @@ function renderEditor() {
   if(s.v2){root.append(create('p','V2 está guardada para conservar la comparación y su evidencia.'));return;}
   protoField(root,'plantilla');
   for(const key of activeKeys(s.proto)) {
+    if(key==='nombre'&&s.v1)continue;
     if(key==='items'||key==='controles')rowsEditor(root,key);
     else protoField(root,key);
   }
   const box=create('fieldset');box.className='row-editor';box.append(create('legend','Imagen conceptual'));root.append(box);
   box.append(create('p','Opcional. Usa el prompt en una herramienta autorizada, sin datos personales. Studio admite PNG, JPEG y WebP.'));
-  action(box,'Copiar prompt de imagen',()=>copyText('Ilustra conceptualmente '+(s.proto.nombre||s.solucion||'la idea del equipo')+' para '+(s.usuario||'el público descrito')+'. '+(s.proto.items.length?'Muestra estas variantes o partes: '+s.proto.items.map(x=>x.titulo).join(', ')+'. ':'')+'Fondo simple, sin personas identificables, marcas, datos reales ni medidas inventadas. Indica que es un boceto conceptual.'));
+  const prompt=create('textarea');prompt.id='imagePrompt';prompt.readOnly=true;prompt.rows=4;prompt.hidden=true;
+  prompt.setAttribute('aria-label','Prompt de imagen');
+  const status=create('p');status.setAttribute('role','status');status.hidden=true;
+  action(box,'Copiar prompt de imagen',()=>{
+    prompt.hidden=false;selectPrompt.hidden=false;
+    prompt.value='Ilustra conceptualmente '+(s.proto.nombre||s.solucion||'la idea del equipo')+' para '+(s.usuario||'el público descrito')+'. '+(s.proto.items.length?'Muestra estas variantes o partes: '+s.proto.items.map(x=>x.titulo).join(', ')+'. ':'')+'Fondo simple, sin personas identificables, marcas, datos reales ni medidas inventadas. Indica que es un boceto conceptual.';
+    copyText(prompt,status,'Prompt de imagen copiado.');
+  });
+  const selectPrompt=action(box,'Seleccionar todo el prompt',()=>selectText(prompt,status));
+  selectPrompt.hidden=true;box.append(prompt,status);
   images(box);
 }
 function renderEvidence(second=false) {
@@ -282,12 +298,41 @@ function renderEvidence(second=false) {
   const entries=[[second?'hechoReprueba':'observacion','Hecho observado','Describe lo que ocurrió, sin interpretar.'],['sugerencia'+suffix,'Sugerencia del visitante','Registra solo lo que indicó.'],['tiempo'+suffix,'Tiempo observado','Inclúyelo si el criterio requiere medirlo.'],['ayuda'+suffix,'Ayuda observada','Anota qué ayuda recibió, si ocurrió.'],['explicacion'+suffix,'Explicación observada','Anota lo que la persona explicó con sus palabras.']];
   entries.forEach(([key,title,hint])=>text(root,key,{title,hint,disabled:blocked}));
 }
+function renderImprovement() {
+  const root=$('improveFields');root.replaceChildren();
+  const observed=s.visitaTipo==='externa'&&s.resultadoPrueba!=='no realizada';
+  $('improveEvidence').textContent=[
+    'Resultado · '+(observed?evidenceSummary(s):'Sin prueba externa registrada. El cambio parte de una revisión propia.'),
+    observed&&s.observacion?'Hecho registrado · '+s.observacion:'',
+    observed&&s.sugerencia?'Sugerencia registrada en Prueba · '+s.sugerencia:'',
+    s.ensayo?'Notas de revisión propia · '+s.ensayo:'',
+    'Tarea original · '+(s.v1?.tarea||s.tarea||'Pendiente'),
+    'Limitaciones · '+(s.v1?.proto.limite||s.proto.limite||'Pendientes')
+  ].filter(Boolean).join('\n');
+  choice(root,'motivo','Origen del cambio',[['revision propia','Revisión propia (sin atribuir a usuarios)'],['prueba externa','Prueba externa registrada']],{disabled:!!s.v2});
+  const categories=['Hacer más claras las instrucciones','Mejorar la presentación visual','Agregar o modificar una opción',
+    'Mejorar la interacción','Aclarar el resultado de una acción','Otro cambio'];
+  const category=control(root,{id:'improveCategory',title:'¿Qué quieren mejorar?',value:'',options:[['','Elijan una ayuda opcional'],...categories.map(x=>[x,x])],disabled:!!s.v2,set:()=>{}});
+  const prepare=action(root,'Preparar una propuesta editable',()=>{
+    if(!category.value){notice('Elijan qué quieren mejorar y luego revisen el cambio propuesto.');category.focus();return;}
+    if(hasText(s.cambio)&&!confirm('¿Reemplazar el texto del cambio con la propuesta editable?'))return;
+    const evidence=s.motivo==='prueba externa'&&observed?[s.observacion,s.sugerencia].filter(hasText).join(' / '):s.ensayo;
+    const field=$('f_cambio');
+    field.value=category.value+'.'+(hasText(evidence)?' Punto de partida: '+evidence:'');
+    field.dispatchEvent(new Event('input'));field.focus();
+  });
+  prepare.disabled=!!s.v2;
+  text(root,'cambio',{title:'Cambio elegido por el equipo',disabled:!!s.v2});
+}
 function renderPage() {
   for(const button of document.querySelectorAll('[data-visit]'))button.disabled=!s[button.dataset.visit];
   if(page==='idea'){
     const root=$('ideaFields');root.replaceChildren();
     choice(root,'equipo','Código de equipo',teams.map(x=>[x,x]),{disabled:!!s.v1});
     choice(root,'arista','Arista oficial',sides.map(x=>[x,x]),{disabled:!!s.v1});
+    control(root,{id:'f_nombre',title:'Nombre del emprendimiento',value:s.proto.nombre,disabled:!!s.v1,
+      hint:'Elijan un nombre para su proyecto. Puede ser provisional. La decisión corresponde al equipo.',
+      limit:limits.nombre,type:'text',set:value=>{s.proto.nombre=value;touch();}});
     ['problema','usuario','solucion','hallazgo'].forEach(k=>text(root,k,{disabled:!!s.v1}));
     $('documentCorrection').hidden=!(s.migracion&&s.v1);
   }
@@ -311,9 +356,7 @@ function renderPage() {
     renderEvidence();
   }
   if(page==='mejora'){
-    const root=$('improveFields');root.replaceChildren();
-    choice(root,'motivo','Origen del cambio',[['revision propia','Revisión propia (sin atribuir a usuarios)'],['prueba externa','Prueba externa registrada']],{disabled:!!s.v2});
-    text(root,'cambio',{disabled:!!s.v2});
+    renderImprovement();
     $('mejora').querySelector('[data-task]').disabled=!!s.v2;
     const delta=changesBetween(s.v1,s.v2);
     $('delta').textContent=delta.length?'Cambios guardados · '+delta.map(change=>change.label).join(', '):'La comparación se completa al guardar V2.';
@@ -361,13 +404,17 @@ function saveVersion() {
     if(!hasText(s.cambio))return notice('Describe el cambio concreto en Mejora.');
     if(s.motivo==='prueba externa'&&!evidenceReady(s))return notice('Completa la evidencia externa o elige Revisión propia.');
     if(meaningful(s.proto)===meaningful(s.v1.proto))return notice('V2 debe cambiar una característica efectiva del prototipo.');
-    s.v2=normalizeSnapshot(snapshot());touch();go('mejora');notice('V2 guardada. Compara y repite la tarea si hay tiempo.');
+    s.v2=normalizeSnapshot(snapshot());touch();
+    if(s.mejoraManual||!s.log.some(entry=>entry.action==='mejorar'&&entry.response))
+      s.log.push({action:'mejorar',status:'V2 guardada con mejora manual',cambio:s.cambio});
+    s.mejoraManual=false;go('mejora');notice('V2 guardada. Compara y repite la tarea si hay tiempo.');
   } else {
     s.v1=normalizeSnapshot(snapshot());touch();go('prueba');notice('V1 congelada. Guarda una copia de seguridad antes de invitar a otro equipo.');
   }
 }
 function normalizeSnapshot(version){return {...version,proto:normalizeProto(version.proto)};}
 function begin(actionName) {
+  if(actionName==='construir'&&!nameReady(s))return notice('Registra en Idea un nombre válido de hasta 60 caracteres antes de pedir la construcción.');
   if(s.pending?.action===actionName){showBridge();return;}
   if(actionName==='construir'&&(!ideaReady()||s.v1))return notice('Completa problema, usuario y solución antes de generar la tarea.');
   if(actionName==='mejorar'&&(!s.v1||s.v2||!hasText(s.cambio)))return notice('Guarda V1 y describe el cambio antes de generar la tarea.');
@@ -377,23 +424,34 @@ function begin(actionName) {
 }
 function showBridge() {
   const t=s.pending;if(!t)return;
+  if(t.action==='construir'&&!nameReady(s)){go('idea');notice('Elijan un nombre antes de reanudar la construcción.');return;}
   invalidate();
   $('bridgeTitle').textContent=t.action==='construir'?'Diseñar y construir con la IA':'Pedir un cambio a la IA';
   $('packet').value=t.text;$('reply').value=t.raw;$('toolName').value=t.tool;$('sent').value=t.sent;
   $('contextWarning').hidden=$('contextConfirm').hidden=!t.shortened;
   $('acceptContext').checked=false;
-  $('copyPacket').disabled=!!t.shortened;
+  $('copyPacket').disabled=$('selectPacket').disabled=!!t.shortened;
+  $('bridgeStatus').hidden=true;
+  $('manualImprove').hidden=t.action!=='mejorar';
   $('bridge').showModal();
 }
-async function copyText(text) {
-  try {await navigator.clipboard.writeText(text);notice('Texto copiado.');}
+function feedback(status,text) {
+  status.textContent=text;status.hidden=false;
+}
+function selectText(field,status) {
+  field.focus();field.select();
+  feedback(status,'Texto seleccionado. Usa Ctrl+C (o ⌘+C en Mac) para copiarlo.');
+}
+async function copyText(field,status,success) {
+  const text=field.value;
+  try {await navigator.clipboard.writeText(text);}
   catch {
-    const field=create('textarea');field.value=text;
-    const root=document.querySelector('dialog[open]')||document.body;root.append(field);field.select();
-    try {if(!document.execCommand('copy'))throw Error();notice('Texto copiado.');}
-    catch {field.select();notice('Selecciona y copia el texto mostrado manualmente.');return;}
-    field.remove();
+    if(!field.getClientRects().length||field.value!==text)return;
+    selectText(field,status);
+    try {if(!document.execCommand('copy'))throw Error();}
+    catch {feedback(status,'No se pudo copiar automáticamente. El texto está seleccionado. Usa Ctrl+C (o ⌘+C en Mac).');return;}
   }
+  feedback(status,success);
 }
 function displayValue(key,value) {
   if(value===undefined||value==='')return 'Sin definir';
@@ -402,13 +460,62 @@ function displayValue(key,value) {
   if(Array.isArray(value))return value.map(x=>typeof x==='string'?x:x.titulo?x.titulo+' · '+x.detalle:x.etiqueta+' · '+x.opciones.join(', ')).join('\n');
   return String(value);
 }
+function offerRetry(reasons,validation) {
+  $('requestFix').hidden=false;
+  $('requestFixButton').onclick=()=>{
+    const t=s.pending;
+    if(!t)return;
+    const task=JSON.parse(t.text.slice(t.text.indexOf('\n')+1));
+    const retry={...task,context:{nombre:s.proto.nombre}};
+    if(validation) {
+      if(!Array.isArray(t.intentos))t.intentos=[];
+      if(!t.intentos.some(attempt=>attempt?.original===$('reply').value))
+        t.intentos.push({original:$('reply').value,normalizado:validation.normalized,observaciones:reasons});
+      persist();
+    }
+    $('fixText').value='Corrige tu respuesta para EcoLab Studio en esta misma conversación. Tarea '+t.id+', revisión '+t.rev+
+      '. Estos son los problemas que debes resolver:\n'+reasons.map(reason=>'– '+reason).join('\n')+
+      '\nUsa el contexto previo de esta misma conversación. Conserva los demás cambios válidos, el nombre del equipo y su diseño congelado. Devuelve el objeto JSON completo corregido en un único bloque de código json, sin texto adicional. Misma tarea estructurada y contrato:\n'+JSON.stringify(retry);
+    $('fixStatus').hidden=true;$('fixInstructions').hidden=false;$('fixText').focus();
+  };
+}
+function showReplyIssues(validation) {
+  const diff=$('diff');
+  diff.append(create('h3','Ajusta la propuesta antes de aplicarla'));
+  validation.issues.forEach(({key,value,message,edit,omit},index)=>{
+    const group=create('div');group.className='callout';diff.append(group);
+    group.append(create('p',message));
+    let field;
+    if(edit) {
+      const id='replyRepair_'+index;
+      field=control(group,{id,title:'Editar '+labels[key],value:prose(value)?value:'',
+        hint:'Máximo '+limits[key]+' caracteres.',set:next=>replyEdits.set(key,next)});
+      const counter=create('small');
+      const count=()=>counter.textContent=field.value.length+' de '+limits[key]+' caracteres';
+      field.addEventListener('input',count);count();group.append(counter);
+    }
+    if(omit)action(group,edit?'Conservar valor anterior':'Excluir este cambio',event=>{
+      replyEdits.set(key,null);
+      if(field)field.disabled=true;
+      event.currentTarget.disabled=true;
+      group.append(create('p','Se conservará el borrador para este campo.'));
+    });
+  });
+  action(diff,'Volver a revisar la propuesta',reviewReply);
+  offerRetry(validation.issues.map(issue=>labels[issue.key]+': '+issue.message),validation);
+}
 function reviewReply() {
-  invalidate();
+  invalidate(false);
   try {
     if(!hasText($('toolName').value))throw Error('Indica qué herramienta produjo esta respuesta.');
-    const validation=checkReply(s.pending,s,$('reply').value);
+    const validation=checkReply(s.pending,s,$('reply').value,replyEdits);
     const diff=$('diff');
+    if(validation.issues.length){showReplyIssues(validation);diff.focus();return;}
     diff.append(create('h3','Revisa antes de aplicar'),create('p','Fuente declarada por el chat, sin verificación: '+sourceLabels[validation.object.fuente]));
+    for(const change of validation.corrections) {
+      diff.append(create('p',change.campo==='nombre'?'La IA propuso otro nombre. Se conserva el elegido por el equipo: '+s.proto.nombre+'.':
+        labels[change.campo]+' · '+(change.valor===null?'Se mantiene el valor del borrador.':'Texto editado por el equipo.')));
+    }
     for(const [key,[before,after]] of Object.entries(validation.changes)) {
       const card=create('div');card.className='callout';
       card.append(create('strong',labels[key]),create('div','Antes · '+displayValue(key,before)),create('div','Propuesta · '+displayValue(key,after)));diff.append(card);
@@ -417,7 +524,7 @@ function reviewReply() {
       const details=create('details');details.open=true;details.append(create('summary','Formato ajustado para la revisión'),create('h4','Texto original'),
         create('pre',$('reply').value),create('h4','JSON recuperado'),create('pre',validation.normalized));diff.append(details);
     }
-    s.pending.normalized=validation.changed?validation.normalized:'';
+    s.pending.normalized=validation.changed||validation.corrections.length?validation.normalized:'';
     approved={...validation,raw:$('reply').value,tool:$('toolName').value};persist();
     $('applyReply').disabled=false;
   } catch(error) {
@@ -425,12 +532,15 @@ function reviewReply() {
       s.pending.raw='';s.pending.normalized='';persist();
     }
     $('diff').append(create('p',error.message));
+    if(s.pending&&hasText($('toolName').value))offerRetry([error.retry||'Revisa la estructura, identidad y seguridad de la respuesta con el contrato.'],null);
   }
+  $('diff').focus();
 }
 function applyReply() {
   if(!approved||!s.pending||s.pending.rev!==s.revision||approved.raw!==$('reply').value||approved.tool!==$('toolName').value)return;
   const {object,next}=approved;
   for(const key of designs) if(own(object.patch,key))s[key]=object.patch[key];
+  if(s.pending.action==='mejorar')s.mejoraManual=false;
   s.proto=next;s.pending.sent='enviada';
   archivePending('Respuesta revisada y aplicada',approved);
   $('bridge').close();touch();go('constructor');notice('Propuesta aplicada al borrador. Prueben los controles antes de guardar.');
@@ -480,20 +590,36 @@ $('demo').onclick=()=>{
   const data=normalizeProject(JSON.parse($('ecolab-demo').textContent));
   replaceWith(data,'EcoMochila es una demostración preparada. La prueba y el registro de IA están pendientes.');
 };
+$('practice').onclick=()=>{
+  const demo=JSON.parse($('ecolab-demo').textContent);
+  const draft=fresh();
+  for(const key of ['problema','usuario','solucion','hallazgo',...designs])draft[key]=demo[key];
+  draft.arista=demo.arista;draft.practica=true;draft.proto=normalizeProto(demo.v1.proto);
+  replaceWith(draft,'Copia ficticia editable de EcoMochila. Las versiones y evidencias empiezan vacías.');
+};
 $('saveVersion').onclick=saveVersion;
 $('constructorBack').onclick=()=>go(s.v1?'mejora':'diseno');
 $('exportDraft').onclick=()=>saveFile(s.equipo+'_borrador.html',prototypeHTML(snapshot()),'text/html;charset=utf-8');
 $('exitVisitor').onclick=()=>$('visitor').close();
 $('pauseBridge').onclick=()=>$('bridge').close();
-$('acceptContext').onchange=()=>$('copyPacket').disabled=!$('acceptContext').checked;
-$('copyPacket').onclick=()=>copyText(s.pending.text);
+$('acceptContext').onchange=()=>$('copyPacket').disabled=$('selectPacket').disabled=!$('acceptContext').checked;
+$('copyPacket').onclick=()=>copyText($('packet'),$('bridgeStatus'),'Tarea copiada. Pégala ahora en tu asistente de IA');
+$('selectPacket').onclick=()=>selectText($('packet'),$('bridgeStatus'));
+$('copyFix').onclick=()=>copyText($('fixText'),$('fixStatus'),'Instrucción copiada. Pégala en la misma conversación.');
+$('selectFix').onclick=()=>selectText($('fixText'),$('fixStatus'));
 $('sent').onchange=()=>{s.pending.sent=$('sent').value;s.descargaIniciada=false;persist();renderNavigation();};
 for(const [id,key] of [['reply','raw'],['toolName','tool']]) $(id).oninput=()=>{
   s.pending[key]=$(id).value;if(key==='raw')s.pending.normalized='';s.descargaIniciada=false;invalidate();persist();
 };
 $('reviewReply').onclick=reviewReply;$('applyReply').onclick=applyReply;
 $('cancelTask').onclick=()=>{archivePending('Tarea descartada');$('bridge').close();persist();renderNavigation();};
-$('backup').onclick=$('backupBefore').onclick=$('backupQuick').onclick=$('backupFailure').onclick=$('backupRecovered').onclick=saveProject;
+$('manualImprove').onclick=()=>{
+  archivePending('Tarea descartada; el equipo continuará V2 manualmente');
+  s.mejoraManual=true;$('bridge').close();go('constructor');
+  $('customize').open=true;notice('Edita el borrador, comprueba el cambio y guarda V2. V1 queda disponible.');
+};
+$('backup').onclick=$('backupQuick').onclick=$('backupFailure').onclick=$('backupRecovered').onclick=saveProject;
+$('backupBefore').onclick=()=>{saveProject();feedback($('replaceStatus'),'Descarga del respaldo iniciada.');};
 $('continueProject').onclick=()=>go(resumeStage(s));
 $('documentCorrection').onclick=openCorrection;
 $('financeCorrection').onclick=openCorrection;
@@ -501,9 +627,13 @@ $('cancelCorrection').onclick=()=>$('correctionDialog').close();
 $('openLatest').onclick=()=>{
   if(confirm('Cierra las demás pestañas de Studio. Si quieres conservar este borrador, cancela y descarga primero el JSON. ¿Abrir la copia guardada?'))location.reload();
 };
-$('newProject').onclick=()=>replaceWith(fresh(),'Proyecto nuevo listo.');
-$('replaceConfirm').onclick=()=>{replacement?.();replacement=null;$('replaceDialog').close();};
+$('newProject').onclick=$('ownProject').onclick=()=>replaceWith(fresh(),'Proyecto nuevo listo.');
+$('replaceConfirm').onclick=()=>{
+  const replace=replacement;replacement=null;
+  $('replaceDialog').close();replace?.();
+};
 $('replaceCancel').onclick=()=>{replacement=null;$('replaceDialog').close();};
+$('replaceDialog').oncancel=()=>{replacement=null;};
 $('recoverRaw').onclick=()=>{
   let raw=recovery;
   try {raw=raw||localStorage.getItem('ecolab5_recovery');}catch{ /* Puede usarse la copia en memoria. */ }
