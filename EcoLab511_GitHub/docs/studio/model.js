@@ -14,6 +14,7 @@ const sourceLabels = {modulo_leido:'Módulo leído',modulo_no_accesible:'Módulo
 const teams = ['E01','E02','E03','E04','E05','E06','E07'];
 const sides = ['Reducir y reutilizar','Reciclar con inclusión','Orgánicos que se transforman','Agua y ríos'];
 const designs = ['ruta','hipotesis','tarea','criterio'];
+const descriptive = {problema:'Problema',usuario:'Usuario',solucion:'Solución',hallazgo:'Hallazgo',recursos:'Recursos',pagador:'Posible pagador'};
 const labels = {
   ruta:'Ruta conceptual', hipotesis:'Hipótesis', tarea:'Tarea neutral', criterio:'Criterio observable',
   plantilla:'Plantilla', nombre:'Nombre', valor:'Propuesta de valor', limite:'Límites de la simulación',
@@ -50,10 +51,11 @@ const fresh = () => ({
   format:'ecolab5', schema:2, revision:0, equipo:'E01', arista:sides[0], ruta:'',
   ...Object.fromEntries(narrative.map(key => [key,''])), proto:clone(prototypes),
   v1:null,v2:null,log:[],demo:false,visitaTipo:'propia',visitante:'',colegio:'pendiente',resultadoPrueba:'no realizada',
-  visitaTipo2:'propia',visitante2:'',colegio2:'pendiente',reprueba:'no realizada',motivo:'revision propia',pending:null
+  visitaTipo2:'propia',visitante2:'',colegio2:'pendiente',reprueba:'no realizada',motivo:'revision propia',pending:null,
+  ultimaEtapa:'',inicioReloj:null,descargaIniciada:false,correcciones:[],notasSinClasificar:[]
 });
 function cleanText(value) {
-  return prose(value) && !/[<>]|(?:https?:|data:|javascript:|www\.)\S/i.test(value);
+  return prose(value) && !/[<>]|(?:https?:|data:|javascript:|www\.)\S|\b(?:alert|eval|fetch|Function)\s*\(|\b(?:document|window)\s*\./i.test(value);
 }
 function imageData(value) {
   if (value === '') return true;
@@ -89,6 +91,7 @@ function activeKeys(p) {
   return [...sharedKeys,...templateFields[p.plantilla],...(p.plantilla==='clasico' && p.modo==='doble' ? ['segunda_accion','segundo_resultado'] : [])];
 }
 function effective(p, media = true) {
+  p={...prototypes,...p};
   const result = {plantilla:p.plantilla};
   for (const key of activeKeys(p)) result[key] = p[key];
   if (media) {
@@ -149,15 +152,29 @@ function normalizeProject(data) {
     if (!data[key]) continue;
     const version=data[key];
     if (!record(version)||!own(routes,version.ruta)||!designs.slice(1).every(k=>hasText(version[k]))) throw Error('Diseño de versión guardada inválido.');
-    result[key]={...Object.fromEntries(designs.map(k=>[k,version[k]])),proto:normalizeProto(version.proto)};
+    normalizeProto(version.proto);
+    result[key]=clone(version);
   }
   if (result.v2&&!result.v1 || result.v1&&designs.some(k=>result[k]!==result.v1[k]) || result.v2&&designs.some(k=>result.v2[k]!==result.v1[k])) throw Error('El diseño congelado de las versiones no coincide.');
   result.revision=Number.isSafeInteger(data.revision)&&data.revision>=0&&data.revision<Number.MAX_SAFE_INTEGER-10000?data.revision:0;
   result.log=Array.isArray(data.log)?clone(data.log):[];
   result.demo=data.demo===true;
-  if(data.migracion?.origen==='ecolab5 sin esquema explícito') result.migracion={origen:data.migracion.origen,revision:result.revision};
-  if (data.schema===undefined && result.resultadoPrueba!=='no realizada') result.visitaTipo='externa';
-  if (data.schema===undefined && result.reprueba!=='no realizada') result.visitaTipo2='externa';
+  if(data.migracion?.origen==='ecolab5 sin esquema explícito') {
+    const {revision,advertir,evidencia,descriptivos}=data.migracion;
+    result.migracion={origen:data.migracion.origen,revision:Number.isSafeInteger(revision)?revision:result.revision,
+      advertir:advertir===true,evidencia:evidencia===true,
+      descriptivos:Array.isArray(descriptivos)?descriptivos.filter(key=>prose(key)&&own(descriptive,key)):[]};
+  }
+  if(Array.isArray(data.correcciones)) result.correcciones=data.correcciones.filter(change=>record(change)&&prose(change.campo)&&own(descriptive,change.campo)
+    &&prose(change.original)&&prose(change.corregido)&&Number.isSafeInteger(change.revision)).map(clone);
+  if(Array.isArray(data.notasSinClasificar)) result.notasSinClasificar=data.notasSinClasificar.filter(note=>record(note)&&['V1','V2'].includes(note.version)
+    &&prose(note.label)&&prose(note.texto)).map(clone);
+  result.descargaIniciada=data.descargaIniciada===true;
+  if(Number.isSafeInteger(data.inicioReloj)&&data.inicioReloj>0&&data.inicioReloj<=Date.now()) result.inicioReloj=data.inicioReloj;
+  if(data.schema===undefined||result.migracion&&!result.migracion.evidencia) {
+    migrateEvidence(data,result);
+    result.migracion={...result.migracion,origen:'ecolab5 sin esquema explícito',revision:result.migracion?.revision??result.revision,evidencia:true};
+  }
   if (record(data.pending) && prose(data.pending.text) && prose(data.pending.raw) && prose(data.pending.tool) && ['sin confirmar','enviada','no enviada'].includes(data.pending.sent)
       && ['construir','mejorar'].includes(data.pending.action) && /^[a-f0-9]{32}$/.test(data.pending.id) && data.pending.rev===result.revision) {
     const offset=data.pending.text.indexOf('\n');
@@ -167,6 +184,30 @@ function normalizeProject(data) {
     } catch { /* Una tarea incompleta no se reanuda. */ }
   }
   return result;
+}
+function migrateEvidence(source,result) {
+  for(const phase of [
+    {version:'V1',result:'resultadoPrueba',suffix:'',notes:{observacion:'Observación histórica',sugerencia:'Sugerencia histórica'}},
+    {version:'V2',result:'reprueba',suffix:'2',notes:{hechoReprueba:'Observación histórica'}}
+  ]) {
+    const {version,suffix,notes}=phase;
+    const outcome=result[phase.result], visitor=result['visitante'+suffix], school=result['colegio'+suffix];
+    const declared=source['visitaTipo'+suffix];
+    const external=outcome!=='no realizada' && teams.includes(visitor) && visitor!==result.equipo && school==='si' && declared!=='propia';
+    const externalHint=declared==='externa'||version==='V1'&&result.motivo==='prueba externa';
+    const ownReview=!external && (declared==='propia'||!externalHint&&outcome==='no realizada'&&!visitor&&school!=='si');
+    result['visitaTipo'+suffix]=external?'externa':'propia';
+    if(external)continue;
+    const entries=Object.entries(notes).filter(([key])=>hasText(result[key]));
+    if(ownReview) {
+      const existing=result['ensayo'+suffix];
+      const added=entries.filter(([key],i)=>result[key]!==existing && !entries.slice(0,i).some(([prior])=>result[prior]===result[key]));
+      result['ensayo'+suffix]=[existing,...added.map(([key,label])=>label+'\n'+result[key])].filter(hasText).join('\n\n');
+    } else if(entries.length||outcome!=='no realizada') {
+      for(const [key,label] of entries) result.notasSinClasificar.push({version,label,texto:result[key]});
+      if(outcome!=='no realizada')result.notasSinClasificar.push({version,label:'Resultado histórico sin origen confirmado',texto:results[outcome]});
+    }
+  }
 }
 function legacyWarning(data) {
   return data.schema===undefined && (['problema','usuario','solucion','hallazgo','hipotesis','tarea','criterio','pagador'].some(k=>data[k]?.length===(k==='pagador'?200:240))

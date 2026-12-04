@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "EcoLab Bridge 5.1 · capacidades Studio 5.3",
+  "description": "Forma del objeto JSON después de una recuperación inequívoca. Studio también valida claves duplicadas, identificador y revisión vigentes, fuente, campos por acción y ausencia de HTML o código.",
   "type": "object",
   "required": [
     "request_id",

@@ -17,14 +17,24 @@ Desde la raíz del repositorio:
 
     python EcoLab511_GitHub/tools/preparar_distribucion.py zip
     python EcoLab511_GitHub/tools/test_studio.py
+    python EcoLab511_GitHub/tools/test_concurrencia.py
+    python EcoLab511_GitHub/tools/test_recuperacion.py
 
-La prueba automatizada usa Playwright con Chromium. Instala Playwright con pip y ejecuta python -m playwright install chromium, o configura CHROMIUM con la ruta de un ejecutable local. La prueba identifica sus respuestas de Bridge como datos técnicos. Usa HTTP local y el ZIP extraído offline.
+Las pruebas automatizadas usan Playwright con Chromium. La prueba de concurrencia abre siete contextos independientes con dos barreras de sincronización. La de recuperación utiliza un perfil temporal persistente y termina únicamente el proceso de Chrome que ella misma inicia. Instala Playwright con pip y ejecuta python -m playwright install chromium, o configura CHROMIUM con la ruta de un ejecutable local. Para verificar otro motor, instala Firefox de Playwright y ejecuta test_studio.py con ECOLAB_ENGINE=firefox. La comprobación automatizada de lectura del portapapeles se realiza en Chromium. La prueba identifica sus respuestas de Bridge como datos técnicos. Usa HTTP local y el ZIP extraído offline.
 
 El generador sincroniza Agent MD/TXT y el bloque incrustado, las instrucciones compartidas de Bridge y los módulos operativos a partir de tools/bridge_rules.json. Lee las dos URL del bloque ecolab-config de Studio. El ZIP de contingencia no contiene Core, código docente ni el workflow. La presentación PDF histórica sigue disponible en el repositorio. Usa la guía rápida de 5.3 para la activación.
 
 ## Migración y recuperación
 
 Los proyectos anteriores con formato ecolab5 se abren y conservan snapshots, evidencia y prompts. Guarda una copia JSON antes de reemplazar un proyecto. Studio preserva el original para recuperación cuando puede y avisa si un texto legado llegó al límite de longitud u ocultó acciones de otro modo. Revisa esos textos antes de usarlos. Los campos inactivos no participan en el render ni el contexto. Los proyectos guardados por 5.3 incluyen schema: 2. Para reabrir en 5.2 usa el archivo original. El archivo 05_Proyecto.json incluye el proyecto completo incluso cuando la entrega sea parcial.
+
+## Guardado y preparación del taller
+
+Studio guarda en el navegador del equipo y recupera la última etapa, el reloj y la tarea pendiente. El reloj transcurre durante una interrupción. El JSON es una copia independiente que puede abrirse en otra computadora. Una respuesta que permanece solo en el chat queda fuera del proyecto. Usa una sola pestaña de Studio y evita el modo incógnito.
+
+Si otra pestaña modifica el proyecto, Studio detiene el guardado obsoleto y ofrece descargar su borrador. Descarga antes de cerrar y conserva una sola pestaña. La comparación previa a la escritura y los avisos del navegador evitan sobrescrituras habituales. El navegador puede tardar en escribir en disco incluso tras aceptar el guardado. Un cierre inmediato puede perder una edición reciente. Estas operaciones de localStorage carecen de una transacción conjunta para escrituras exactamente simultáneas. No se garantiza recuperar datos que no se guardaron, perfiles eliminados ni almacenamiento dañado.
+
+El guardado local reutiliza imágenes idénticas sin modificar los snapshots. El JSON vuelve a incluir todas las imágenes. Una revisión documental aprobada conserva el texto anterior y registra campo, revisión y fecha. Las notas históricas sin procedencia clara aparecen por separado. La descarga del ZIP indica que fue iniciada, sin confirmación de recepción docente.
 
 ## Publicación, prueba manual y reversión
 

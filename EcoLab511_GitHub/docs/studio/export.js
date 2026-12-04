@@ -33,6 +33,12 @@ function reportStatus(s) {
     'Prueba V1: '+evidenceSummary(s), 'Reprueba V2: '+evidenceSummary(s,true),
     'Recursos: '+(hasText(s.recursos)?'descritos; costos por estimar':'pendientes'), 'Pagador: '+(hasText(s.pagador)?'hipótesis registrada':'pendiente')];
 }
+function deliveryState(s) {
+  if(s.descargaIniciada)return 'Descarga de archivos iniciada';
+  if(s.v1&&s.v2&&hasText(s.recursos)&&hasText(s.pagador))return 'Proyecto preparado para entregar';
+  if(s.v1||s.v2||hasText(s.proto.nombre))return 'Entrega parcial disponible';
+  return 'Proyecto en construcción';
+}
 function changesBetween(a,b) {
   if(!a||!b) return [];
   const before=effective(a.proto),after=effective(b.proto);
@@ -72,6 +78,10 @@ function reportHTML(s) {
     ]),
     group('Recursos y posible pagador',[['Recursos y costos por estimar',s.recursos],['Pagador (hipótesis)',s.pagador],
       ['Próximo paso para finanzas','Identificar recursos y comprobar los costos con datos del equipo.'],['Próximo paso para el pitch','Explicar la propuesta, mostrar el prototipo y distinguir evidencia de hipótesis.']]),
+    ...(s.notasSinClasificar.length?[group('Información histórica pendiente de clasificación',s.notasSinClasificar.filter(note=>note&&prose(note.texto)).map(note=>[note.version+' · '+note.label,note.texto]))]:[]),
+    ...(s.correcciones.length?[group('Correcciones documentales',s.correcciones.filter(change=>change&&own(descriptive,change.campo)).flatMap(change=>[
+      [descriptive[change.campo]+' · Original',change.original],[descriptive[change.campo]+' · Corrección en revisión '+change.revision,change.corregido]
+    ]))]:[]),
     group('Uso de IA y otras instrucciones',entries.length?entries:[['Registro','Sin instrucciones registradas']])
   ];
   return '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Informe · '+escapeHTML(s.proto.nombre||'EcoLab')+'</title><style>body{font:16px/1.55 system-ui;max-width:900px;margin:20px auto;padding:0 16px;background:#f0f5f2;color:#17322d}body>header,section{background:white;padding:18px 24px;margin-bottom:12px;border:1px solid #c4d4cc;border-radius:12px}body>header{background:#16493f;color:white}dt{font-weight:bold}dd{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}h1,h2{margin:0 0 8px}@media print{body{background:white;margin:0}section{border:0;break-inside:auto}h2,dt{break-after:avoid}body>header{background:white;color:#17322d}.sim-actions{display:none!important}}'+prototypeCSS+'</style><header><p>ECOLAB · INFORME DE EMPRENDIMIENTO</p><h1>'+escapeHTML(s.proto.nombre||'Proyecto sin nombre')+'</h1><p>'+escapeHTML(s.equipo)+(s.demo?' · Demostración ficticia preparada':'')+'</p></header>'+sections.join('')+'<script>('+renderPrototype.toString()+')(document.getElementById("sim"),'+scriptJSON(effective(current.proto))+');</'+'script></html>';

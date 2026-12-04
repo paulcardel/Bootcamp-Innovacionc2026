@@ -12,7 +12,7 @@ STUDIO = DOCS / "index.html"
 AGENT = "student/ACTIVAR_ECOLAB.md"
 AGENT_TEXT = "student/ACTIVAR_ECOLAB.txt"
 ARCHIVE = "student/kit-local.zip"
-STUDIO_FILES = ("model.js", "bridge.js", "render.js", "zip.js", "export.js", "app.js", "studio.css")
+STUDIO_FILES = ("model.js", "bridge.js", "render.js", "zip.js", "export.js", "storage.js", "app.js", "studio.css")
 BACKUP_FILES = ("index.html", *(f"studio/{name}" for name in STUDIO_FILES), AGENT, AGENT_TEXT,
                 "student/GUIA_RAPIDA.md", "student/Ficha_equipo.pdf")
 

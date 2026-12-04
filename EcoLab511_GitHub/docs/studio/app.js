@@ -1,6 +1,6 @@
 'use strict';
 const pageNames={inicio:'Inicio',idea:'Idea',diseno:'Diseño',constructor:'Constructor',prueba:'Prueba',mejora:'Mejora',entrega:'Entrega'};
-let s=fresh(), page='inicio', approved=null, replacement=null, recovery='', migrationSource='', timer=null, noticeTimer;
+let s=fresh(), page='inicio', approved=null, replacement=null, recovery='', migrationSource='', migrationBlocked=false, noticeTimer;
 const create=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 function action(root,label,run) {
   const button=create('button',label);button.type='button';button.className='secondary';button.onclick=run;root.append(button);return button;
@@ -9,21 +9,25 @@ function notice(text) {
   $('message').textContent=text;$('message').hidden=false;
   clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('message').hidden=true,10000);
 }
-function persist() {
-  try {
-    localStorage.setItem('ecolab5',JSON.stringify(s));
-    $('storage').textContent='Guardado localmente. Conserva también el JSON.';
-  } catch {
-    $('storage').textContent='El navegador no pudo guardar este proyecto. Descarga el JSON antes de cerrar.';
-  }
+function storageStatus(status) {
+  const message=status==='conflicto'?'Otra pestaña modificó el proyecto guardado. Studio pausó el guardado de esta pestaña. Descarga tu borrador, cierra las demás pestañas y abre el proyecto guardado.':
+    status==='original'?'Studio pausó el guardado para proteger el proyecto antiguo. Descarga primero el original de la migración en Proyecto local.':
+    'El navegador no pudo guardar los cambios. Siguen disponibles en esta pestaña. Si la cierras sin descargar el JSON, podrías perderlos.';
+  $('storageAlert').hidden=status==='guardado';
+  $('storageAlertText').textContent=status==='guardado'?'':message;
+  $('openLatest').hidden=status!=='conflicto';
+  $('storage').textContent=status==='guardado'?'Guardado en este navegador.':'Guardado automático pausado.';
 }
+const storage=studioStorage(storageStatus);
+function persist(){if(migrationBlocked)storageStatus('original');else storage.save(s);}
 function recover(raw) {
   recovery=raw;
   try {localStorage.setItem('ecolab5_recovery',raw);} catch { /* La copia sigue disponible en memoria. */ }
 }
 function storeMigration(raw) {
   migrationSource=raw;
-  try {localStorage.setItem('ecolab5_migration',raw);} catch { /* La copia sigue disponible en memoria. */ }
+  try {localStorage.setItem('ecolab5_migration',raw);return true;}
+  catch {return false;}
 }
 function invalidate() {
   approved=null;$('applyReply').disabled=true;$('diff').replaceChildren();
@@ -33,21 +37,25 @@ function archivePending(reason,validation=null) {
   s.log.push({id:t.id,action:t.action,status:reason+' · '+t.sent,tool:t.tool,prompt:t.text,original:t.raw,
     ...(t.normalized?{normalizado:t.normalized}:{}),
     ...(validation?{fuente:validation.object.fuente,response:validation.object}:{})});
-  s.pending=null;invalidate();
+  s.pending=null;s.descargaIniciada=false;invalidate();
 }
 function touch() {
   archivePending('Tarea invalidada por edición');
-  ++s.revision;$('verified').checked=false;
+  ++s.revision;s.descargaIniciada=false;$('verified').checked=false;
   persist();renderNavigation();
 }
+function hasProject(project) {
+  return project.revision>0||project.v1||project.v2||project.pending||project.log.length||hasText(project.problema)||hasText(project.proto.nombre);
+}
 function replaceWith(next,label,original=null,onReplace=null) {
-  const hasWork=s.revision>0||s.v1||s.v2||s.pending||s.log.length;
+  if(migrationBlocked){notice('Descarga el original de la migración antes de reemplazar el proyecto.');return;}
+  const hasWork=hasProject(s);
   replacement=()=>{
     if(hasWork) recover(JSON.stringify(s,null,2));
     if(original) storeMigration(original);
     s=next;
-    if(original) s.migracion={origen:'ecolab5 sin esquema explícito',revision:next.revision};
-    invalidate();persist();go('idea');notice(label);
+    invalidate();$('restorePanel').hidden=true;
+    go(original||label==='Proyecto recuperado.'?resumeStage(s):'idea');notice(label);
     if(onReplace) onReplace();
     else $('migration').hidden=true;
   };
@@ -55,15 +63,19 @@ function replaceWith(next,label,original=null,onReplace=null) {
   else {replacement();replacement=null;}
 }
 function showMigration(data) {
-  $('migration').hidden=!legacyWarning(data);
+  $('migration').hidden=!legacyWarning(data)&&!s.migracion?.advertir;
   $('migration').textContent='Este proyecto anterior contiene texto que pudo quedar incompleto o campos de modo simple que se ignoran. Revisa el original de la migración. Los registros históricos se conservan.';
 }
 function openProject(raw) {
   if(raw.length>24000000) throw Error('El proyecto supera 24 MB. La copia original sigue en tu archivo.');
-  const data=strictJSON(raw.replace(/^\uFEFF/,''));
+  const data=decodeLocal(strictJSON(raw.replace(/^\uFEFF/,'')));
   const next=normalizeProject(data);
   const legacy=data.schema===undefined;
-  if(legacy && next.proto.modo==='simple'){next.proto.segunda_accion='';next.proto.segundo_resultado='';}
+  if(legacy) {
+    next.migracion.advertir=legacyWarning(data);
+    next.migracion.descriptivos=Object.keys(descriptive).filter(key=>hasText(data[key]));
+    if(next.proto.modo==='simple'){next.proto.segunda_accion='';next.proto.segundo_resultado='';}
+  }
   return {data,next,legacy};
 }
 const hints={
@@ -110,12 +122,17 @@ function choice(root,key,title,options,{hint='',disabled=false,update=null}={}) 
 }
 function ideaReady(){return ['problema','usuario','solucion'].every(k=>hasText(s[k]));}
 function designReady(){return own(routes,s.ruta)&&designs.slice(1).every(k=>hasText(s[k]));}
+function stages(project) {
+  return {inicio:hasProject(project),idea:['problema','usuario','solucion'].every(k=>hasText(project[k])),
+    diseno:own(routes,project.ruta)&&designs.slice(1).every(k=>hasText(project[k])),
+    constructor:!!project.v1,prueba:evidenceReady(project),mejora:!!project.v2};
+}
 function renderNavigation() {
-  const done={inicio:ideaReady(),idea:ideaReady(),diseno:designReady(),constructor:!!s.v1,prueba:evidenceReady(s),mejora:!!s.v2,entrega:false};
+  const done=stages(s);
   for(const button of $('nav').children) {
     const key=button.dataset.go;
     if(key===page)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');
-    const status=key===page?'Actual':done[key]?'Completada':'Pendiente';
+    const status=key==='entrega'?deliveryState(s):key===page?'Actual':done[key]?'Completada':'Pendiente';
     button.querySelector('small').textContent=status;
     button.setAttribute('aria-label',pageNames[key]+' · '+status);
   }
@@ -124,11 +141,27 @@ function renderNavigation() {
   resume.hidden=!s.pending;
   $('recoverMigration').hidden=!migrationSource;
 }
-function go(key,focus=true) {
+function go(key,focus=true,remember=true) {
   page=key;
+  if(remember){s.ultimaEtapa=key;$('restorePanel').hidden=true;persist();}
   for(const section of $('workspace').querySelectorAll(':scope > section'))section.hidden=section.id!==key;
   renderPage();renderNavigation();
   if(focus){const heading=$(key).querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true});window.scrollTo(0,0);}
+}
+function resumeStage(project) {
+  if(own(pageNames,project.ultimaEtapa))return project.ultimaEtapa;
+  return project.v2?'entrega':project.v1?'prueba':stages(project).diseno?'constructor':stages(project).idea?'diseno':'idea';
+}
+function showRestored() {
+  if(!hasProject(s))return;
+  $('restorePanel').hidden=false;
+  $('restoreSummary').textContent=[
+    s.equipo+' · '+(s.proto.nombre||'Emprendimiento sin nombre'),
+    'Última etapa: '+pageNames[resumeStage(s)],
+    'Etapas completadas: '+(Object.entries(stages(s)).filter(([k,done])=>k!=='inicio'&&done).map(([k])=>pageNames[k]).join(', ')||'pendientes'),
+    'V1 '+(s.v1?'guardada':'pendiente')+' · V2 '+(s.v2?'guardada':'pendiente'),
+    s.pending?'Tarea de IA pendiente. '+(s.pending.raw?'La respuesta pegada se conservó.':'Pega la respuesta cuando la tengas en el chat.'):''
+  ].filter(Boolean).join('\n');
 }
 function drawPreview() {
   renderPrototype($('preview'),effective(s.v2?s.v2.proto:s.proto));
@@ -230,6 +263,10 @@ function renderEvidence(second=false) {
   const suffix=second?'2':'', version=second?s.v2:s.v1;
   if(!version){root.append(create('p','Guarda '+(second?'V2':'V1')+' para registrar esta prueba.'));return;}
   if(second) root.append(create('h3','Registrar la reprueba de V2'));
+  for(const note of s.notasSinClasificar.filter(item=>item?.version===(second?'V2':'V1')&&prose(item.texto))) {
+    const archived=create('p','Información histórica pendiente de clasificación · '+note.label+'\n'+note.texto);
+    archived.className='callout';root.append(archived);
+  }
   const blocked=!second&&!!s.v2;
   const select=(key,title,options,hint)=>choice(root,key,title,options,{hint,disabled:blocked,update:()=>renderEvidence(second)});
   select('visitaTipo'+suffix,'Quién realiza la prueba',[['propia','Revisión propia o prueba externa pendiente'],['externa','Equipo visitante de otro colegio']],'En revisión propia no se atribuyen resultados a visitantes.');
@@ -252,6 +289,7 @@ function renderPage() {
     choice(root,'equipo','Código de equipo',teams.map(x=>[x,x]),{disabled:!!s.v1});
     choice(root,'arista','Arista oficial',sides.map(x=>[x,x]),{disabled:!!s.v1});
     ['problema','usuario','solucion','hallazgo'].forEach(k=>text(root,k,{disabled:!!s.v1}));
+    $('documentCorrection').hidden=!(s.migracion&&s.v1);
   }
   if(page==='diseno'){
     const root=$('designFields');root.replaceChildren();
@@ -298,13 +336,15 @@ function renderPage() {
   }
   if(page==='entrega'){
     const root=$('financeFields');root.replaceChildren();
-    for(const key of ['recursos','pagador'])text(root,key,{onEdit:updateDelivery});
+    const locked=['recursos','pagador'].filter(key=>s.v1&&s.migracion?.descriptivos?.includes(key));
+    for(const key of ['recursos','pagador'])text(root,key,{onEdit:updateDelivery,disabled:locked.includes(key)});
+    $('financeCorrection').hidden=!locked.length;
     updateDelivery();
   }
 }
 function updateDelivery(){
   const names=[...(s.v1?[deliverableNames.v1]:[]),...(s.v2?[deliverableNames.v2]:[]),deliverableNames.report,deliverableNames.log,deliverableNames.project,'LEEME.txt'];
-  $('delivery').textContent=reportStatus(s).join('\n')+'\n\nSe incluyen:\n'+names.join('\n');
+  $('delivery').textContent=deliveryState(s)+'\n'+reportStatus(s).join('\n')+'\n\nSe incluyen:\n'+names.join('\n');
   $('openFinal').disabled=!s.v2;
   $('individual').replaceChildren();
   for(const name of names.filter(n=>n!=='LEEME.txt')) action($('individual'),name,()=>saveFile(name,exportFiles(s)[name],name.endsWith('.html')?'text/html;charset=utf-8':undefined));
@@ -323,7 +363,7 @@ function saveVersion() {
     if(meaningful(s.proto)===meaningful(s.v1.proto))return notice('V2 debe cambiar una característica efectiva del prototipo.');
     s.v2=normalizeSnapshot(snapshot());touch();go('mejora');notice('V2 guardada. Compara y repite la tarea si hay tiempo.');
   } else {
-    s.v1=normalizeSnapshot(snapshot());touch();go('prueba');notice('V1 congelada. Inviten a un equipo visitante.');
+    s.v1=normalizeSnapshot(snapshot());touch();go('prueba');notice('V1 congelada. Guarda una copia de seguridad antes de invitar a otro equipo.');
   }
 }
 function normalizeSnapshot(version){return {...version,proto:normalizeProto(version.proto)};}
@@ -333,7 +373,7 @@ function begin(actionName) {
   if(actionName==='mejorar'&&(!s.v1||s.v2||!hasText(s.cambio)))return notice('Guarda V1 y describe el cambio antes de generar la tarea.');
   if(actionName==='mejorar'&&s.motivo==='prueba externa'&&!evidenceReady(s))return notice('Completa evidencia externa o selecciona Revisión propia.');
   archivePending('Tarea sustituida');
-  s.pending=taskFor(s,actionName);persist();renderNavigation();showBridge();
+  s.pending=taskFor(s,actionName);s.descargaIniciada=false;persist();renderNavigation();showBridge();
 }
 function showBridge() {
   const t=s.pending;if(!t)return;
@@ -380,7 +420,12 @@ function reviewReply() {
     s.pending.normalized=validation.changed?validation.normalized:'';
     approved={...validation,raw:$('reply').value,tool:$('toolName').value};persist();
     $('applyReply').disabled=false;
-  } catch(error) {$('diff').append(create('p',error.message));}
+  } catch(error) {
+    if(error.foreignReply&&s.pending){
+      s.pending.raw='';s.pending.normalized='';persist();
+    }
+    $('diff').append(create('p',error.message));
+  }
 }
 function applyReply() {
   if(!approved||!s.pending||s.pending.rev!==s.revision||approved.raw!==$('reply').value||approved.tool!==$('toolName').value)return;
@@ -398,6 +443,26 @@ function visitor(key) {
   $('visitor').showModal();
 }
 function saveProject(){saveFile(s.equipo+'_EcoLab.json',JSON.stringify(s,null,2),'application/json');}
+function openCorrection() {
+  if(!s.migracion||!s.v1)return;
+  const root=$('correctionFields');root.replaceChildren();
+  let field;
+  function readOriginal(key){field.value=s[key];$('correctionMessage').textContent='';}
+  const select=control(root,{id:'correctionKey',title:'Dato que quieres corregir',value:'solucion',
+    options:Object.entries(descriptive),set:readOriginal});
+  field=control(root,{id:'correctionText',title:'Texto completo corregido',value:s[select.value],
+    hint:'Conserva los hechos conocidos. Deja explícitamente pendiente lo que no sabes.',limit:textLimit,set:()=>{}});
+  $('correctionMessage').textContent='';
+  $('confirmCorrection').onclick=()=>{
+    const key=select.value,after=field.value,before=s[key];
+    if(!own(descriptive,key)||before===after){$('correctionMessage').textContent='Edita el texto para registrar un cambio.';return;}
+    if(!hasText(after)){$('correctionMessage').textContent='Escribe la corrección o indica que el dato está pendiente.';return;}
+    s.correcciones.push({campo:key,original:before,corregido:after,revision:s.revision+1,fecha:new Date().toISOString()});
+    s[key]=after;touch();$('correctionDialog').close();renderPage();
+    notice('Corrección documental registrada. Las versiones y las pruebas originales se conservan.');
+  };
+  $('correctionDialog').showModal();
+}
 for(const [key,title] of Object.entries(pageNames)) {
   const button=create('button',title);button.dataset.go=key;button.append(create('small'));$('nav').append(button);
 }
@@ -422,13 +487,20 @@ $('exitVisitor').onclick=()=>$('visitor').close();
 $('pauseBridge').onclick=()=>$('bridge').close();
 $('acceptContext').onchange=()=>$('copyPacket').disabled=!$('acceptContext').checked;
 $('copyPacket').onclick=()=>copyText(s.pending.text);
-$('sent').onchange=()=>{s.pending.sent=$('sent').value;persist();};
+$('sent').onchange=()=>{s.pending.sent=$('sent').value;s.descargaIniciada=false;persist();renderNavigation();};
 for(const [id,key] of [['reply','raw'],['toolName','tool']]) $(id).oninput=()=>{
-  s.pending[key]=$(id).value;if(key==='raw')s.pending.normalized='';invalidate();persist();
+  s.pending[key]=$(id).value;if(key==='raw')s.pending.normalized='';s.descargaIniciada=false;invalidate();persist();
 };
 $('reviewReply').onclick=reviewReply;$('applyReply').onclick=applyReply;
 $('cancelTask').onclick=()=>{archivePending('Tarea descartada');$('bridge').close();persist();renderNavigation();};
-$('backup').onclick=$('backupBefore').onclick=saveProject;
+$('backup').onclick=$('backupBefore').onclick=$('backupQuick').onclick=$('backupFailure').onclick=$('backupRecovered').onclick=saveProject;
+$('continueProject').onclick=()=>go(resumeStage(s));
+$('documentCorrection').onclick=openCorrection;
+$('financeCorrection').onclick=openCorrection;
+$('cancelCorrection').onclick=()=>$('correctionDialog').close();
+$('openLatest').onclick=()=>{
+  if(confirm('Cierra las demás pestañas de Studio. Si quieres conservar este borrador, cancela y descarga primero el JSON. ¿Abrir la copia guardada?'))location.reload();
+};
 $('newProject').onclick=()=>replaceWith(fresh(),'Proyecto nuevo listo.');
 $('replaceConfirm').onclick=()=>{replacement?.();replacement=null;$('replaceDialog').close();};
 $('replaceCancel').onclick=()=>{replacement=null;$('replaceDialog').close();};
@@ -437,7 +509,11 @@ $('recoverRaw').onclick=()=>{
   try {raw=raw||localStorage.getItem('ecolab5_recovery');}catch{ /* Puede usarse la copia en memoria. */ }
   if(raw)saveFile('ecolab_recuperacion.json',raw,'application/json');else notice('Aún no hay una copia de recuperación anterior.');
 };
-$('recoverMigration').onclick=()=>{if(migrationSource)saveFile('ecolab_original.json',migrationSource,'application/json');};
+$('recoverMigration').onclick=()=>{
+  if(!migrationSource)return;
+  saveFile('ecolab_original.json',migrationSource,'application/json');
+  if(migrationBlocked){migrationBlocked=false;persist();}
+};
 $('restore').onchange=async()=>{
   const file=$('restore').files[0];if(!file)return;
   try {
@@ -448,7 +524,17 @@ $('restore').onchange=async()=>{
   } catch(error){notice(error.message);}
   finally{$('restore').value='';}
 };
-$('exportBundle').onclick=()=>saveFile(s.equipo+'_'+safeName(s.proto.nombre)+'.zip',zipFiles(exportFiles(s)));
+$('exportBundle').onclick=()=>{
+  const previous=s.descargaIniciada;
+  try{
+    s.descargaIniciada=true;
+    saveFile(s.equipo+'_'+safeName(s.proto.nombre)+'.zip',zipFiles(exportFiles(s)));
+    persist();updateDelivery();renderNavigation();
+  } catch {
+    s.descargaIniciada=previous;
+    notice('No se pudo generar el ZIP. Guarda una copia de seguridad y usa las descargas individuales.');
+  }
+};
 $('openFinal').onclick=()=>{if(s.v2)previewFile(prototypeHTML(s.v2));};
 $('openReport').onclick=()=>previewFile(reportHTML(s));
 control($('extraFields'),{id:'extraTool',title:'Herramienta o aporte propio',value:'',set:()=>{}});
@@ -457,29 +543,31 @@ control($('extraFields'),{id:'extraStatus',title:'Estado declarado',value:'envia
 $('extraSave').onclick=()=>{
   if(!$('extraTool').value.trim()||!$('extraPrompt').value.trim())return notice('Escribe la herramienta y la instrucción.');
   s.log.push({action:'otra instrucción',status:$('extraStatus').value,tool:$('extraTool').value,prompt:$('extraPrompt').value});
-  $('extraTool').value=$('extraPrompt').value='';persist();notice('Instrucción registrada.');
+  $('extraTool').value=$('extraPrompt').value='';s.descargaIniciada=false;persist();updateDelivery();renderNavigation();notice('Instrucción registrada.');
 };
 $('timer').onclick=()=>{
-  if(timer&&!confirm('¿Reiniciar el reloj del taller?'))return;
-  timer=Date.now();$('timer').textContent='Reiniciar reloj';
+  if(s.inicioReloj&&!confirm('¿Reiniciar el reloj del taller?'))return;
+  s.inicioReloj=Date.now();persist();renderClock();
 };
-setInterval(()=>{
-  if(!timer)return;
-  const elapsed=Math.floor((Date.now()-timer)/1000),end=elapsed<1500?1500:elapsed<2100?2100:2700;
+function renderClock() {
+  $('timer').textContent=s.inicioReloj?'Reiniciar reloj':'Iniciar reloj';
+  if(!s.inicioReloj){$('clock').textContent='25 / 10 / 10 min';return;}
+  const elapsed=Math.max(0,Math.floor((Date.now()-s.inicioReloj)/1000)),end=elapsed<1500?1500:elapsed<2100?2100:2700;
   const left=Math.max(0,end-elapsed);
   $('clock').textContent=(elapsed<1500?'Construir':elapsed<2100?'Probar':elapsed<2700?'Mejorar':'Fin')+' · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-},500);
+}
+setInterval(renderClock,500);
 let startup='';
 try {
+  const raw=storage.read();
   migrationSource=localStorage.getItem('ecolab5_migration')||'';
-  const raw=localStorage.getItem('ecolab5');
   if(raw) {
     try {
       const {data,next,legacy}=openProject(raw);s=next;
-      if(legacy) {storeMigration(raw);s.migracion={origen:'ecolab5 sin esquema explícito',revision:s.revision};}
-      showMigration(data);
+      if(legacy)migrationBlocked=!storeMigration(raw);
+      showMigration(data);storageStatus(migrationBlocked?'original':'guardado');showRestored();
     }
     catch(error){recover(raw);startup='El navegador conserva una copia del proyecto previo para recuperación. '+error.message;}
-  }
-} catch{startup='El almacenamiento local no está disponible. Conserva tu proyecto en JSON.';}
-persist();go('inicio',false);if(startup)notice(startup);
+  } else $('storage').textContent='El guardado automático empieza al trabajar.';
+} catch{storageStatus('fallo');}
+go('inicio',false,false);renderClock();if(startup)notice(startup);

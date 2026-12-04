@@ -9,11 +9,13 @@
 </head>
 <body>
 <a class="skip" href="#workspace">Ir a la etapa actual</a>
-<header class="top"><div><p class="eyebrow">Universidad de Cuenca · Bootcamp Intercolegial</p><h1>EcoLab Studio <span>5.3</span></h1></div><div class="timer"><span id="clock">25 / 10 / 10 min</span><button class="secondary" id="timer">Iniciar reloj</button></div></header>
+<header class="top"><div><p class="eyebrow">Universidad de Cuenca · Bootcamp Intercolegial</p><h1>EcoLab Studio <span>5.3</span></h1></div><div class="timer"><span id="clock">25 / 10 / 10 min</span><button class="secondary" id="timer">Iniciar reloj</button><button class="secondary" id="backupQuick" aria-describedby="backupHint">Guardar copia de seguridad</button></div></header>
+<div id="storageAlert" class="storage-alert" hidden><p id="storageAlertText" role="alert"></p><div class="actions"><button id="backupFailure">Descargar JSON ahora</button><button class="secondary" id="openLatest" hidden>Abrir el proyecto guardado</button></div></div>
 <div class="layout">
 <nav id="nav" aria-label="Etapas de Studio"></nav>
 <main id="workspace" tabindex="-1">
 <section id="inicio">
+  <div class="callout" id="restorePanel" hidden><h2>Hemos recuperado tu proyecto</h2><p id="restoreSummary"></p><div class="actions"><button id="continueProject">Continuar mi proyecto</button><button class="secondary" id="backupRecovered">Guardar copia de seguridad</button></div></div>
   <div class="cover"><p class="eyebrow">Ciudad Sostenible</p><h2>De una idea a un prototipo que puedes probar</h2><p>Diseña con la IA, observa cómo otra persona usa tu prototipo y mejora una decisión.</p></div>
   <ul class="timing"><li><strong>25 min</strong> Construir</li><li><strong>10 min</strong> Probar</li><li><strong>10 min</strong> Mejorar y entregar</li></ul>
   <ol class="start">
@@ -26,6 +28,7 @@
   <p class="eyebrow">Construcción · 25 min con Diseño y Constructor</p><h2>Recuperen la idea del equipo</h2>
   <p>Usen su Lean Canvas y los hallazgos anónimos. Al terminar tendrán una ficha breve de problema, usuario y solución.</p>
   <div id="ideaFields"></div>
+  <button class="secondary" id="documentCorrection" hidden>Corregir datos descriptivos heredados</button>
   <div class="actions"><button data-go="diseno">Continuar al diseño</button><button class="secondary" data-go="inicio">Volver a Inicio</button></div>
   <details><summary>Explorar EcoMochila, caso ficticio</summary><p>Abre una demostración preparada sin entrevistas, resultados de prueba ni intercambio de IA atribuido al equipo.</p><button class="secondary" id="demo">Cargar demostración EcoMochila</button></details>
 </section>
@@ -68,6 +71,7 @@
   <p class="eyebrow">Dentro de los 10 min de mejora y entrega</p><h2>Preparen la entrega del equipo</h2>
   <p>Indiquen los recursos por estimar y quién podría pagar. Revisen las evidencias, descarguen lo disponible y entreguen el ZIP por el canal privado del docente.</p>
   <div id="financeFields"></div>
+  <button class="secondary" id="financeCorrection" hidden>Corregir datos descriptivos heredados</button>
   <div id="delivery" class="callout" role="status"></div>
   <div class="actions"><button id="exportBundle">Descargar todos mis entregables</button><button class="secondary" id="openFinal">Abrir mi prototipo final</button><button class="secondary" id="openReport">Ver informe del proyecto</button></div>
   <details><summary>Descargas individuales</summary><div id="individual" class="actions"></div></details>
@@ -77,7 +81,7 @@
 <div id="message" role="status" class="callout" hidden></div>
 </main>
 <aside class="project">
-  <details open><summary>Proyecto local</summary><p id="progress"></p><p id="storage" role="status"></p><p id="migration" class="warning" hidden></p><div class="actions"><button class="secondary" id="backup">Guardar JSON</button><button class="secondary" id="newProject">Nuevo proyecto</button><button class="secondary" id="recoverRaw">Descargar recuperación anterior</button><button class="secondary" id="recoverMigration" hidden>Descargar original anterior a la migración</button></div><label for="restore">Recuperar proyecto JSON</label><input type="file" id="restore" accept=".json,application/json"></details>
+  <details open><summary>Proyecto local</summary><p id="progress"></p><p class="hint" id="backupHint">El JSON permite recuperar el trabajo aquí o en otra computadora.</p><p id="storage" role="status"></p><p id="migration" class="warning" hidden></p><div class="actions"><button class="secondary" id="backup">Guardar JSON</button><button class="secondary" id="newProject">Nuevo proyecto</button><button class="secondary" id="recoverRaw">Descargar recuperación anterior</button><button class="secondary" id="recoverMigration" hidden>Descargar original anterior a la migración</button></div><label for="restore">Recuperar proyecto JSON</label><input type="file" id="restore" accept=".json,application/json"></details>
 </aside>
 </div>
 <dialog id="bridge" aria-labelledby="bridgeTitle"><div class="dialog-head"><h2 id="bridgeTitle">Propuesta de la IA</h2><button class="secondary" id="pauseBridge">Volver y reanudar después</button></div>
@@ -94,6 +98,7 @@
 </dialog>
 <dialog id="visitor" aria-labelledby="visitorTitle"><div class="dialog-head"><h2 id="visitorTitle">Modo visitante</h2><button class="secondary" id="exitVisitor">Salir del modo visitante</button></div><p id="visitorTask" class="callout"></p><div id="visitorPreview"></div></dialog>
 <dialog id="replaceDialog" aria-labelledby="replaceTitle"><h2 id="replaceTitle">Reemplazar proyecto</h2><p>Exporta el proyecto actual para conservarlo. Studio también intenta guardar una copia de recuperación en este navegador.</p><div class="actions"><button class="secondary" id="backupBefore">Exportar proyecto actual</button><button id="replaceConfirm">Confirmar reemplazo</button><button class="secondary" id="replaceCancel">Cancelar</button></div></dialog>
+<dialog id="correctionDialog" aria-labelledby="correctionTitle"><h2 id="correctionTitle">Corrección documental</h2><p>Corrige únicamente el dato descriptivo. Si cambia el problema, el público o la solución, las pruebas anteriores pueden dejar de ser comparables con la descripción corregida. Studio conserva las versiones, el diseño y los registros originales.</p><div id="correctionFields"></div><p id="correctionMessage" role="status"></p><div class="actions"><button id="confirmCorrection">Confirmar y registrar corrección</button><button class="secondary" id="cancelCorrection">Cancelar</button></div></dialog>
 <footer>EcoLab 5.3 · Universidad de Cuenca</footer>
 <script type="application/json" id="ecolab-config">
 {
@@ -109,6 +114,7 @@
 <script src="studio/render.js"></script>
 <script src="studio/zip.js"></script>
 <script src="studio/export.js"></script>
+<script src="studio/storage.js"></script>
 <script src="studio/app.js"></script>
 </body>
 </html>

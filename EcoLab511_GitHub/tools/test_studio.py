@@ -63,6 +63,8 @@ def parser_regressions(page):
     damaged = raw.replace("\n  ", "\\\n&#x20;&#32;").replace("\n}", "\\\n}")
     cases = [(raw, False), (FENCE+"json\n"+raw+"\n"+FENCE, True),
              ("Respuesta:\n"+FENCE+"json\n"+raw+"\n"+FENCE+"\nFin.", True),
+             ("Esta es la propuesta:\n"+raw+"\nRevísala en Studio.", True),
+             ("Propuesta:\n"+damaged+"\nRevísala en Studio.", True),
              ("\ufeff"+raw, True), (damaged, True)]
     for text, changed in cases:
         result = page.evaluate("parseReply", text)
@@ -70,6 +72,7 @@ def parser_regressions(page):
     for text, message in [
         (FENCE+"json\n{}\n"+FENCE+"\n"+FENCE+"json\n{}\n"+FENCE, "candidatos"),
         ("{}\n"+FENCE+"json\n{}\n"+FENCE, "candidatos"), ("{} {}", "candidatos"), ('{"x":', "incompleto"),
+        ("export default "+raw, "ambiguo"), ("["+raw+"] texto", "ambiguo"),
         ('{"x":{},"x":1}', "duplicada"), ('{"patch":{"construc\\u0074or":1}}', "peligrosa"),
         ('{"patch":{"__proto__":{"polluted":true}}}', "peligrosa"),
         ('{"patch":{"prototype":{}}}', "peligrosa"), (" " * 64001, "extensa"),
@@ -135,9 +138,10 @@ def workshop(page, browser, directory):
     expect(page.locator("#copyPacket")).to_be_disabled()
     page.locator("#acceptContext").check()
     expect(page.locator("#copyPacket")).to_be_enabled()
-    page.context.grant_permissions(["clipboard-read","clipboard-write"])
-    page.locator("#copyPacket").click()
-    assert json.loads(page.evaluate("navigator.clipboard.readText()").split("\n",1)[1]) == build
+    if page.context.browser.browser_type.name=="chromium":
+        page.context.grant_permissions(["clipboard-read","clipboard-write"])
+        page.locator("#copyPacket").click()
+        assert json.loads(page.evaluate("navigator.clipboard.readText()").split("\n",1)[1]) == build
     page.locator("#sent").select_option("enviada")
     page.locator("#reply").fill("Borrador de respuesta")
     page.locator("#pauseBridge").click()
@@ -149,6 +153,7 @@ def workshop(page, browser, directory):
     review(page,build,{"valor":"X"},revision=-1,error="revisión")
     review(page,build,{"valor":"X"},fuente="contrato_local",error="Fuente")
     review(page,build,{"valor":"<script>alert(1)</script>"},error="Campo")
+    review(page,build,{"valor":"alert(1)"},error="Campo")
     review(page,build,{"valor":"https://example.invalid/a"},error="Campo")
     review(page,build,{"observacion":"falsa"},error="Campo")
     review(page,build,{"factor":"12"},error="Campo")
@@ -414,7 +419,8 @@ def main():
             thread=Thread(target=server.serve_forever,daemon=True)
             thread.start()
             try:
-                browser=playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
+                engine=os.environ.get("ECOLAB_ENGINE","chromium")
+                browser=getattr(playwright,engine).launch(executable_path=os.environ.get("CHROMIUM") if engine=="chromium" else None)
                 context=browser.new_context(accept_downloads=True)
                 page=context.new_page()
                 page.set_default_timeout(5500)
@@ -451,7 +457,7 @@ def main():
             finally:
                 server.shutdown()
                 thread.join()
-    print("OK · aceptación EcoLab 5.3 en Chromium")
+    print("OK · aceptación EcoLab 5.3 en "+engine)
 
 
 if __name__=="__main__":

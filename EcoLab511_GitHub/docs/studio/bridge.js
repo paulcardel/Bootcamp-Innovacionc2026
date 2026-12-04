@@ -58,6 +58,17 @@ function countObjectRoots(text) {
   }
   return count;
 }
+function unwrapProse(text) {
+  const start=text.indexOf('{');
+  const end=text.lastIndexOf('}');
+  if(start<0||end<=start)return text;
+  const surrounding=[text.slice(0,start),text.slice(end+1)].map(part=>part.trim()).filter(Boolean);
+  if(!surrounding.length)return text;
+  const safe=surrounding.every(part=>/\p{L}/u.test(part) && !/[{}\[\]<>`\\]/.test(part) &&
+    !/^(?:true|false|null)$|^(?:export|import|const|let|var|return|function)\b|^\/\//i.test(part));
+  if(!safe)throw Error('Hay contenido ambiguo alrededor del JSON. Copia solo el objeto o el bloque de código.');
+  return text.slice(start,end+1);
+}
 function parseReply(raw) {
   if (raw.length>64000) throw Error('Respuesta demasiado extensa.');
   const text=raw.replace(/^\uFEFF/,'').trim();
@@ -76,9 +87,16 @@ function parseReply(raw) {
   if(countObjectRoots(candidate)>1) throw Error('Hay varios objetos JSON candidatos.');
   try { return {object:strictJSON(candidate), normalized:candidate, changed:true}; }
   catch(e) { if(!e.message.includes('sintaxis')) throw e; error=e; }
-  const normalized=repairWhitespace(candidate).trim();
-  if(normalized===candidate) throw error;
-  return {object:strictJSON(normalized),normalized,changed:true};
+  let normalized=repairWhitespace(candidate).trim();
+  if(normalized!==candidate) {
+    try { return {object:strictJSON(normalized),normalized,changed:true}; }
+    catch(e) {if(!e.message.includes('sintaxis')) throw e; error=e;}
+  }
+  if(!fences.length) {
+    const objectText=unwrapProse(normalized);
+    if(objectText!==normalized)return {object:strictJSON(objectText),normalized:objectText,changed:true};
+  }
+  throw error;
 }
 const withoutMedia = p => effective(p,false);
 function clipped(value) {
@@ -123,7 +141,11 @@ function checkReply(pending,project,raw) {
   const parsed=parseReply(raw);
   const {object:o}=parsed;
   if(!record(o)||Object.keys(o).sort().join()!=='fuente,patch,request_id,revision') throw Error('La respuesta debe contener identificador, revisión, fuente y propuesta.');
-  if(o.request_id!==pending.id||o.revision!==pending.rev) throw Error('Identificador o revisión no coincide con la tarea vigente.');
+  if(o.request_id!==pending.id||o.revision!==pending.rev) {
+    const error=Error('Identificador o revisión de otra tarea. Pega la respuesta de la tarea vigente.');
+    error.foreignReply=true;
+    throw error;
+  }
   if(!(pending.modulo?['modulo_leido','modulo_no_accesible']:['contrato_local']).includes(o.fuente)) throw Error('Fuente incompatible con la tarea.');
   if(!record(o.patch)||!Object.keys(o.patch).length) throw Error('La propuesta está vacía o no es un objeto.');
   const permitted=pending.action==='construir'?[...patchKeys,...designs]:patchKeys;

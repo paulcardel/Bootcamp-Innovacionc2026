@@ -10,16 +10,25 @@ function renderPrototype(root,p) {
     if(action) el.addEventListener('click',action);
     return el;
   };
-  const illustration = color => {
+  const illustration = (model=1,style=0,pockets=1) => {
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 320 168');
     svg.setAttribute('aria-hidden','true');
-    const paths=['M110 142V65Q110 35 140 35H180Q210 35 210 65V142Z','M146 35V25Q160 12 174 25V35','M125 135V99Q160 86 195 99V135Z','M110 74Q160 91 210 74','M143 111H177'];
-    paths.forEach((d,i)=>{
+    const shape=['M117 144V74Q117 53 139 53H181Q203 53 203 74V144Z','M106 144V63Q106 40 133 40H187Q214 40 214 63V144Z','M93 144V58Q93 31 125 31H195Q227 31 227 58V144Z'][model]||'';
+    const colors=[['#91c5ad','#d2e8ac'],['#8fbfe3','#d1e5fa'],['#dca99a','#f5cb72']][style]||['#91c5ad','#d2e8ac'];
+    const top=[53,40,31][model]||40;
+    const pathFor=(d,fill)=>{
       const path=document.createElementNS(svg.namespaceURI,'path');
       path.setAttribute('d',d);path.setAttribute('stroke','#17322d');path.setAttribute('stroke-width','4');
-      path.setAttribute('fill',i===0?color:i===2?'#f6ce87':'none');svg.append(path);
-    });
+      path.setAttribute('fill',fill);svg.append(path);return path;
+    };
+    pathFor('M148 '+top+'q12 -31 24 0','none');
+    const body=pathFor(shape,colors[0]);body.dataset.model=String(model);
+    if(style===2)pathFor('M132 '+(top+13)+'h28v23h-28Z',colors[1]);
+    for(let i=0;i<pockets;i++){
+      const x=160-(pockets*24+Math.max(0,pockets-1)*5)/2+i*29;
+      pathFor('M'+x+' 132v-27q12 -7 24 0v27Z',colors[1]).dataset.pocket='';
+    }
     svg.style.background='#e1eee7';
     return svg;
   };
@@ -27,12 +36,13 @@ function renderPrototype(root,p) {
     if(!src&&!draw) return;
     const figure=add(to,'figure');
     if(draw&&!src){
-      figure.append(illustration(['#91c5ad','#9bbbd8','#d6a29b'][index%3]));
+      figure.append(illustration(index%3));
       add(figure,'figcaption','Ilustración vectorial propia · representación conceptual');
     } else {
       const image=add(figure,'img');image.src=src;image.alt=alt||'Representación conceptual del proyecto';
       add(figure,'figcaption','Imagen aportada por el equipo · representación conceptual');
     }
+    return figure;
   };
   root.replaceChildren();
   const shell=add(root,'div');shell.className='sim '+p.paleta;
@@ -41,7 +51,8 @@ function renderPrototype(root,p) {
   add(intro,'small','PROTOTIPO CONCEPTUAL · SIMULACIÓN');
   add(intro,'h2',p.nombre||'Tu prototipo');
   add(intro,'p',p.valor||'Describe la propuesta de valor.');
-  media(header,p.imagen,p.alt,p.ilustracion==='ecomochila');
+  const visualDemo=p.ilustracion==='ecomochila'&&p.plantilla==='configurador'&&!p.imagen;
+  const concept=media(header,p.imagen,p.alt,visualDemo);
   const body=add(shell,'div');body.className='sim-body';
   const form=add(body,'form');
   const fields=[];
@@ -96,6 +107,13 @@ function renderPrototype(root,p) {
   const selection=()=>fields.map(f=>f.label+' — '+(f.options[Number(f.el.value)]||'')).join(' · ');
   const refresh=()=>{
     if(!summary.hidden) summary.textContent=selected()?selection():'Selecciona el modelo y todas las opciones.';
+    if(visualDemo){
+      const at=(index,fallback)=>fields[index]?.el.value!==undefined&&fields[index].el.value!==''?Number(fields[index].el.value):fallback;
+      const model=at(0,1),style=at(1,0),pockets=Math.min(3,at(2,0)+1);
+      const svg=concept.querySelector('svg');
+      svg.replaceWith(illustration(model,style,pockets));
+      concept.querySelector('figcaption').textContent='Representación conceptual · '+(selected()?selection():'Vista inicial. Cambia los controles para explorar las opciones.');
+    }
     if(progress) {
       progress.textContent='Paso '+Math.min(step+1,p.items.length)+' de '+p.items.length;
       panel.textContent=p.items[step] ? p.items[step].titulo+' · '+p.items[step].detalle : 'Agrega pasos para visualizar el proceso.';
@@ -116,11 +134,14 @@ function renderPrototype(root,p) {
     result.textContent='Selección modificada. Confirma de nuevo.';
     refresh();
   });
-  form.addEventListener('reset',()=>{
+  form.addEventListener('reset',event=>{
+    event.preventDefault();
+    for(const {el} of fields)el.value='';
+    if(quantity)quantity.value='';
     step=0;
     if(second){second.disabled=true;submit.disabled=false;fields[0].el.disabled=false;}
     result.textContent='Interacción pendiente.';
-    queueMicrotask(refresh);
+    refresh();
   });
   form.addEventListener('submit',event=>{
     event.preventDefault();
