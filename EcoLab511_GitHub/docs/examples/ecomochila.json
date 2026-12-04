@@ -1,0 +1,162 @@
+{
+  "format": "ecolab5",
+  "schema": 2,
+  "revision": 0,
+  "demo": true,
+  "equipo": "E01",
+  "arista": "Reducir y reutilizar",
+  "ruta": "hibrido",
+  "problema": "Prendas usadas y retazos textiles podrían tener un segundo uso en mochilas en lugar de desecharse. El volumen y la disponibilidad local siguen por comprobar.",
+  "usuario": "Estudiantes de colegio y universidad que buscan mochilas funcionales y atractivas. Sus preferencias y el precio aceptable deben comprobarse.",
+  "solucion": "EcoMochila es un emprendimiento conceptual que recuperaría prendas usadas y retazos textiles para confeccionar mochilas escolares. Un catálogo digital permite comparar modelos y simular una configuración eligiendo modelo, color y cantidad de bolsillos.",
+  "hallazgo": "Caso ficticio, sin entrevistas realizadas. Como hipótesis pendiente, algunas personas podrían preferir textiles reutilizados si la mochila resulta resistente, atractiva y asequible. El interés, la resistencia percibida y el precio requieren entrevistas y otras comprobaciones reales.",
+  "hipotesis": "La persona podrá seleccionar y confirmar una configuración sin ayuda y explicar qué distingue a EcoMochila de una mochila convencional.",
+  "tarea": "Imagina que necesitas una mochila para tus actividades escolares. Explora el prototipo y selecciona una configuración que se adapte a tus necesidades.",
+  "criterio": "La persona confirma modelo, estilo de color y bolsillos en menos de dos minutos, sin ayuda, y explica con sus palabras la propuesta de reutilización. Registra el tiempo, la ayuda y lo observado.",
+  "recursos": "Recolección y clasificación de textiles reutilizables, limpieza de materiales, cierres, correas, hilos, forros, maquinaria de costura, mano de obra, diseño, empaquetado, transporte, mantenimiento del catálogo digital y comercialización. Los costos unitarios y de producción están pendientes de estimación.",
+  "pagador": "Padres de familia, estudiantes universitarios e instituciones educativas podrían adquirir mochilas funcionales elaboradas con textiles reutilizados. La disposición a pagar y el precio aceptable se deben comprobar mediante entrevistas y un estudio de costos antes de comercializar.",
+  "motivo": "revision propia",
+  "ensayo": "Demostración preparada. No se ha probado con otro equipo.",
+  "cambio": "Hacer explícito que el botón confirma una selección simulada y que el resumen permite revisar el modelo, el estilo de color y los bolsillos.",
+  "log": [],
+  "resultadoPrueba": "no realizada",
+  "reprueba": "no realizada",
+  "proto": {
+    "plantilla": "configurador",
+    "nombre": "EcoMochila",
+    "valor": "Explora mochilas conceptuales hechas con textiles reutilizados. Elige un modelo, un estilo de color y cuántos bolsillos prefieres.",
+    "limite": "Dimensiones, capacidad, resistencia, comodidad, higiene, confección, costos, disponibilidad y demanda por comprobar.",
+    "paleta": "bosque",
+    "accion": "Confirmar mi configuración",
+    "resultado": "Configuración confirmada para la simulación. Revisa tu resumen. No se ha creado ningún pedido.",
+    "ilustracion": "ecomochila",
+    "items": [
+      {
+        "titulo": "Compacta",
+        "detalle": "Concebida para llevar lo esencial en un formato pequeño."
+      },
+      {
+        "titulo": "Escolar",
+        "detalle": "Concebida para organizar materiales de clase."
+      },
+      {
+        "titulo": "Amplia",
+        "detalle": "Concebida para actividades que requieren más espacio."
+      }
+    ],
+    "controles": [
+      {
+        "etiqueta": "Estilo de color",
+        "opciones": [
+          "Tonos verdes",
+          "Azules",
+          "Retazos contrastados"
+        ]
+      },
+      {
+        "etiqueta": "Bolsillos",
+        "opciones": [
+          "Uno",
+          "Dos",
+          "Tres"
+        ]
+      }
+    ]
+  },
+  "v1": {
+    "ruta": "hibrido",
+    "hipotesis": "La persona podrá seleccionar y confirmar una configuración sin ayuda y explicar qué distingue a EcoMochila de una mochila convencional.",
+    "tarea": "Imagina que necesitas una mochila para tus actividades escolares. Explora el prototipo y selecciona una configuración que se adapte a tus necesidades.",
+    "criterio": "La persona confirma modelo, estilo de color y bolsillos en menos de dos minutos, sin ayuda, y explica con sus palabras la propuesta de reutilización. Registra el tiempo, la ayuda y lo observado.",
+    "proto": {
+      "plantilla": "configurador",
+      "nombre": "EcoMochila",
+      "valor": "Explora mochilas conceptuales hechas con textiles reutilizados. Elige un modelo, un estilo de color y cuántos bolsillos prefieres.",
+      "limite": "Dimensiones, capacidad, resistencia, comodidad, higiene, confección, costos, disponibilidad y demanda por comprobar.",
+      "paleta": "bosque",
+      "accion": "Confirmar",
+      "resultado": "Selección simulada.",
+      "ilustracion": "ecomochila",
+      "items": [
+        {
+          "titulo": "Compacta",
+          "detalle": "Concebida para llevar lo esencial en un formato pequeño."
+        },
+        {
+          "titulo": "Escolar",
+          "detalle": "Concebida para organizar materiales de clase."
+        },
+        {
+          "titulo": "Amplia",
+          "detalle": "Concebida para actividades que requieren más espacio."
+        }
+      ],
+      "controles": [
+        {
+          "etiqueta": "Estilo de color",
+          "opciones": [
+            "Tonos verdes",
+            "Azules",
+            "Retazos contrastados"
+          ]
+        },
+        {
+          "etiqueta": "Bolsillos",
+          "opciones": [
+            "Uno",
+            "Dos",
+            "Tres"
+          ]
+        }
+      ]
+    }
+  },
+  "v2": {
+    "ruta": "hibrido",
+    "hipotesis": "La persona podrá seleccionar y confirmar una configuración sin ayuda y explicar qué distingue a EcoMochila de una mochila convencional.",
+    "tarea": "Imagina que necesitas una mochila para tus actividades escolares. Explora el prototipo y selecciona una configuración que se adapte a tus necesidades.",
+    "criterio": "La persona confirma modelo, estilo de color y bolsillos en menos de dos minutos, sin ayuda, y explica con sus palabras la propuesta de reutilización. Registra el tiempo, la ayuda y lo observado.",
+    "proto": {
+      "plantilla": "configurador",
+      "nombre": "EcoMochila",
+      "valor": "Explora mochilas conceptuales hechas con textiles reutilizados. Elige un modelo, un estilo de color y cuántos bolsillos prefieres.",
+      "limite": "Dimensiones, capacidad, resistencia, comodidad, higiene, confección, costos, disponibilidad y demanda por comprobar.",
+      "paleta": "bosque",
+      "accion": "Confirmar mi configuración",
+      "resultado": "Configuración confirmada para la simulación. Revisa tu resumen. No se ha creado ningún pedido.",
+      "ilustracion": "ecomochila",
+      "items": [
+        {
+          "titulo": "Compacta",
+          "detalle": "Concebida para llevar lo esencial en un formato pequeño."
+        },
+        {
+          "titulo": "Escolar",
+          "detalle": "Concebida para organizar materiales de clase."
+        },
+        {
+          "titulo": "Amplia",
+          "detalle": "Concebida para actividades que requieren más espacio."
+        }
+      ],
+      "controles": [
+        {
+          "etiqueta": "Estilo de color",
+          "opciones": [
+            "Tonos verdes",
+            "Azules",
+            "Retazos contrastados"
+          ]
+        },
+        {
+          "etiqueta": "Bolsillos",
+          "opciones": [
+            "Uno",
+            "Dos",
+            "Tres"
+          ]
+        }
+      ]
+    }
+  }
+}

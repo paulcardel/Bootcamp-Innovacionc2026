@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "EcoLab Bridge 5.1 - respuesta",
+  "title": "EcoLab Bridge 5.1 · capacidades Studio 5.3",
+  "description": "Forma del objeto JSON después de una recuperación inequívoca. Studio también valida claves duplicadas, identificador y revisión vigentes, fuente, campos por acción y ausencia de HTML o código.",
   "type": "object",
   "required": [
     "request_id",
@@ -30,7 +31,7 @@
         },
         "valor": {
           "type": "string",
-          "maxLength": 180,
+          "maxLength": 240,
           "pattern": "^[^<>]*$"
         },
         "pasos": {
@@ -58,7 +59,7 @@
         "opciones": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 4,
+          "maxItems": 6,
           "items": {
             "type": "string",
             "minLength": 1,
@@ -73,7 +74,7 @@
         },
         "resultado": {
           "type": "string",
-          "maxLength": 180,
+          "maxLength": 240,
           "pattern": "^[^<>]*$"
         },
         "segunda_accion": {
@@ -88,7 +89,7 @@
         },
         "limite": {
           "type": "string",
-          "maxLength": 240,
+          "maxLength": 300,
           "pattern": "^[^<>]*$"
         },
         "ruta": {
@@ -101,29 +102,121 @@
         },
         "hipotesis": {
           "type": "string",
-          "maxLength": 240,
+          "maxLength": 1600,
           "pattern": "^[^<>]*$"
         },
         "tarea": {
           "type": "string",
-          "maxLength": 240,
+          "maxLength": 1600,
           "pattern": "^[^<>]*$"
         },
         "criterio": {
           "type": "string",
-          "maxLength": 240,
+          "maxLength": 1600,
           "pattern": "^[^<>]*$"
         },
         "respuestas": {
           "type": "array",
           "minItems": 0,
-          "maxItems": 4,
+          "maxItems": 6,
           "items": {
             "type": "string",
             "minLength": 1,
             "maxLength": 180,
             "pattern": "^[^<>]*\\S[^<>]*$"
           }
+        },
+        "plantilla": {
+          "enum": [
+            "clasico",
+            "catalogo",
+            "configurador",
+            "comercial",
+            "reserva",
+            "aplicacion",
+            "proceso",
+            "explorador",
+            "calculadora"
+          ]
+        },
+        "paleta": {
+          "enum": [
+            "bosque",
+            "oceano",
+            "arcilla"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "titulo",
+              "detalle"
+            ],
+            "properties": {
+              "titulo": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^<>]*\\S[^<>]*$",
+                "maxLength": 60
+              },
+              "detalle": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^<>]*\\S[^<>]*$",
+                "maxLength": 240
+              }
+            }
+          }
+        },
+        "controles": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "etiqueta",
+              "opciones"
+            ],
+            "properties": {
+              "etiqueta": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^<>]*\\S[^<>]*$",
+                "maxLength": 60
+              },
+              "opciones": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[^<>]*\\S[^<>]*$",
+                  "maxLength": 60
+                }
+              }
+            }
+          }
+        },
+        "unidad": {
+          "type": "string",
+          "maxLength": 36
+        },
+        "factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "supuestos": {
+          "type": "string",
+          "maxLength": 300
         }
       }
     },

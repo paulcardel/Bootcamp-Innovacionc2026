@@ -1,6 +1,5 @@
-IDEA → PROTOTIPO → EXPERIMENTO → APRENDIZAJE
-Una idea describe una solución; un prototipo es una representación que permite observar una interacción o comprensión. Un producto mínimo viable (PMV) es una versión o experimento mínimo que permite aprender sobre hipótesis con clientes. Una maqueta no demuestra por sí sola viabilidad comercial, técnica ni ambiental.
-Ejemplo ficticio ReVaso: préstamo de vasos. Hipótesis: el usuario entiende pedir y devolver. Tarea: pide y devuelve. Criterio: completa ambas acciones y explica dónde devolver sin ayuda. No demuestra intención de pago ni reducción de residuos.
-Prompt: contexto (problema, usuario, evidencia anónima), objetivo (tarea), formato (estructura), ejemplo (referencia breve), restricciones (datos ficticios, sin promesas). Herramientas: asistente conversacional para textos/código; Canva para diseño, generador de imágenes para boceto, Gamma para explicación visual, generador web para maqueta. No se necesita usar todas; solo acceso autorizado y supervisado. Verificar exactitud, legibilidad, interacción y privacidad. Declarar qué herramienta se usó realmente.
+PMV | Una representación pequeña permite comprobar si una persona entiende y completa una interacción. Elige una funcionalidad esencial y un criterio que puedas observar. Una hipótesis es lo que esperas que suceda; un hallazgo requiere evidencia registrada o queda pendiente.
 
-Referencia conceptual: Eric Ries, The Lean Startup (2011); https://leanstartup.co/resources/articles/what-is-an-mvp/. Los tiempos y entregables proceden de la invitación del Bootcamp 2026.
+EcoMochila es un caso ficticio de catálogo y configurador de mochilas conceptuales. La tarea neutral pide elegir una configuración para el colegio. El equipo observa si la persona confirma modelo, color y bolsillos sin ayuda y puede explicar la propuesta de reutilización. Las pruebas externas, demanda y resistencia están pendientes.
+
+Diseña para aprender: V1 congela el primer diseño. Una mejora aborda una dificultad observada o una revisión propia. V2 conserva la tarea y el criterio para que se puedan comparar las interacciones.

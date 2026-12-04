@@ -1,11 +1,2 @@
-ECOLAB 5.1 | Recursos reutilizables
-Producto: ../assets/producto.svg; servicio: ../assets/servicio.svg; aplicación: ../assets/aplicacion.svg; híbrido: ../assets/hibrido.svg. Diagramas originales ilustrativos, no fotos ni evidencia. El catálogo de ejemplos está en ../examples/index.json. Los casos son ficticios. Para generar imagen propia, usa imagenes.txt y registra herramienta e instrucción; importa PNG/JPEG/WebP en Studio. Código ejecutable verificado: ../index.html; el exportador genera HTML independiente con la interacción fija y datos escapados. No ejecutar código arbitrario de una IA.
-Referencias: invitación institucional 23/11/2026 (no publicada por privacidad); Eric Ries, The Lean Startup (2011); GitHub Pages https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site ; OpenAI https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq ; Gemini https://support.google.com/gemini/answer/16275805.
-
-Guías prácticas por ruta:
-1. Producto físico: selecciona tres partes, define el uso, crea una representación conceptual, pregunta qué parte usaría el cliente y ofrece una explicación por opción. No afirmes eficacia o resistencia.
-2. Servicio: identifica inicio, entrega, confirmación. Simula una elección de día o material, explica que no hay contratación.
-3. Aplicación: un flujo de una o dos acciones y mensajes de estado; comprueba error, reinicio y acción correcta. No pedir datos reales.
-4. Híbrido: describe el objeto y la transición física/digital; utiliza dos acciones si la secuencia lo requiere.
-Casos de prueba: empieza en estado inicial; selecciona una opción; ejecuta; comprueba mensaje; si hay segunda acción, intenta terminar sin iniciar (debe estar deshabilitada); reinicia. Prueba con una persona y no le indiques la solución.
-Para ampliar: en el portal están la presentación PDF, ficha, guía, código, ejemplos, esquemas SVG y módulo de seguridad. Consulta solo lo necesario.
+ECOLAB 5.3 | Recursos de EcoLab Core
+Producto, servicio, aplicación e híbrido son rutas conceptuales. Una ruta puede usar una o varias representaciones, pero cada prototipo implementa una plantilla a la vez. Los diagramas originales de referencia están en ../assets/. El caso demostrativo ficticio es EcoMochila, en ../examples/ecomochila.json. Su ilustración es conceptual y las pruebas externas siguen pendientes. Consulta imagenes.txt para el flujo de ilustración y validacion.txt para prueba, mejora y entrega. Los prototipos exportados se abren en el navegador y emplean controles declarativos de Studio.

@@ -1,30 +1,10 @@
 {
-  "examples": [
+  "version": "5.3",
+  "ejemplos": [
     {
-      "name": "ReVaso",
-      "route": "hibrido",
-      "file": "revaso.json"
-    },
-    {
-      "name": "ReciclaConecta",
-      "route": "servicio",
-      "file": "reciclaconecta.json"
-    },
-    {
-      "name": "BioCiclo",
-      "route": "producto",
-      "file": "biociclo.json"
-    },
-    {
-      "name": "RíoAlerta",
-      "route": "aplicacion",
-      "file": "rioalerta.json"
-    },
-    {
-      "name": "ReVaso V1 de demostración (etiquetas ambiguas)",
-      "route": "hibrido",
-      "file": "revaso_inicial.json"
+      "nombre": "EcoMochila",
+      "archivo": "ecomochila.json",
+      "nota": "Demostración ficticia preparada. Pruebas externas pendientes."
     }
-  ],
-  "note": "Casos ficticios, no evidencia de usuarios"
+  ]
 }
