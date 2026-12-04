@@ -9,3 +9,7 @@ dialog{color:var(--ink);width:min(900px,calc(100% - 20px));max-height:94vh;paddi
 @media(max-width:800px){.layout{display:block;padding:10px}nav{display:flex;overflow:auto;padding:5px 4px 10px;margin-bottom:8px}nav button{flex:none}nav small{display:none}.project{margin-top:12px}.project details>.actions button{width:auto}}
 .storage-alert{position:sticky;top:0;z-index:4;background:#fff0d6;color:#532b09;border-bottom:2px solid #a06527;padding:8px max(12px,calc((100vw - 1256px)/2))}.storage-alert p,.storage-alert .actions{margin:4px 0}.storage-alert .actions button{font-size:.9rem}#restorePanel{margin:0 0 18px}#restorePanel p{white-space:pre-line}
 @media print{nav,.timer,button,.project,.storage-alert{display:none}}
+.migration-note{background:#f1f6f3;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:.85rem;line-height:1.4}
+.migration-note p{margin:.3em 0 .5em}
+.migration-note summary{color:var(--green)}
+.migration-note button{margin-top:.35em}

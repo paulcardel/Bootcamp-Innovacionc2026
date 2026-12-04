@@ -41,11 +41,24 @@ def download(page, trigger, directory):
 
 def onboarding(page, directory):
     expect(page.locator("#nav button")).to_have_count(7)
+    expect(page.locator("#migration")).to_be_hidden()
     expect(page.locator("#inicio button").filter(has_text="Descargar")).to_have_count(1)
     expect(page.locator("#baseUrl, #copySkill, #downloadSkillTxt, a[href*='SUPER_SKILL']")).to_have_count(0)
     agent = download(page, page.locator("#downloadAgent"), directory)
     assert agent.name == "ACTIVAR_ECOLAB.md" and agent.read_bytes() == backup_content(AGENT)
-    assert all(address in agent.read_text(encoding="utf-8") for address in CONFIG.values())
+    instructions=agent.read_text(encoding="utf-8")
+    introduction, modes=instructions.split("## Modo conversacional\n", 1)
+    conversation, bridge=modes.split("## Modo Bridge\n", 1)
+    assert "nunca se aplican a saludos, activaciones ni preguntas conversacionales normales" in introduction
+    assert all(fragment in conversation for fragment in (
+        "pregunta normal","lenguaje natural","no uses JSON ni bloques de código","no consultes módulos",
+        "25 minutos","10 para la prueba","10 para mejora y entrega","esta misma conversación",CONFIG["portal"],
+    ))
+    assert "devuelve exclusivamente" not in conversation
+    assert all(fragment in bridge for fragment in (
+        "tarea estructurada válida","request_id","revision","action","contrato","construir","mejorar",
+        "directamente la tarea, sin bienvenida","Solo en modo Bridge","un único objeto JSON válido",CONFIG["knowledgeBase"],
+    ))
     start = page.get_by_role("button", name="Comenzar en Studio")
     page.locator("#downloadAgent").focus()
     page.keyboard.press("Tab")

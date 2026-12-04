@@ -260,6 +260,11 @@ def historical(browser,url,directory):
     assert migrated["visitaTipo"]=="propia" and not migrated["notasSinClasificar"]
     assert migrated["proto"]["segunda_accion"]==""
     assert page.evaluate("reportHTML(s).includes('Segunda lectura propia') && !evidenceReady(s)")
+    expect(page.locator("#migration")).to_contain_text("Proyecto de una versión anterior")
+    expect(page.locator("#migration")).to_contain_text("Algunos textos antiguos podrían necesitar revisión")
+    expect(page.locator("#storageAlert")).to_be_hidden()
+    expect(page.locator("#recoverMigration")).to_be_hidden()
+    page.locator("#migration summary").click()
     original=download(page,page.locator("#recoverMigration"),directory)
     assert json.loads(original.read_bytes())==source
     nav(page,"idea")
@@ -281,6 +286,12 @@ def historical(browser,url,directory):
     unsure=saved(page)
     assert unsure["notasSinClasificar"][0]["texto"]==source["hechoReprueba"] and not unsure["ensayo2"]
     assert page.evaluate("reportHTML(s).includes('Información histórica pendiente de clasificación')")
+    page.locator("#newProject").click()
+    page.locator("#replaceConfirm").click()
+    expect(page.locator("#migration")).to_be_hidden()
+    page.reload()
+    expect(page.locator("#migration")).to_be_hidden()
+    expect(page.locator("#storageAlert")).to_be_hidden()
     context.close()
 
     protected=browser.new_context(accept_downloads=True)
@@ -296,6 +307,7 @@ def historical(browser,url,directory):
     expect(page.locator("#storageAlertText")).to_contain_text("proteger el proyecto antiguo")
     page.locator("#continueProject").click()
     assert page.evaluate("JSON.parse(localStorage.getItem('ecolab5')).schema === undefined")
+    page.locator("#migration summary").click()
     preserved=download(page,page.locator("#recoverMigration"),directory)
     assert json.loads(preserved.read_bytes())==source
     assert page.evaluate("JSON.parse(localStorage.getItem('ecolab5')).project.schema === 2")
