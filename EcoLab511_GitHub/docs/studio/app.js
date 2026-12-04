@@ -47,7 +47,7 @@ function touch() {
 function hasProject(project) {
   return project.revision>0||project.v1||project.v2||project.pending||project.log.length||hasText(project.problema)||hasText(project.proto.nombre);
 }
-function replaceWith(next,label,original=null,onReplace=null) {
+function replaceWith(next,label,original=null) {
   if(migrationBlocked){notice('Descarga el original de la migración antes de reemplazar el proyecto.');return;}
   const hasWork=hasProject(s);
   replacement=()=>{
@@ -55,16 +55,16 @@ function replaceWith(next,label,original=null,onReplace=null) {
     if(original) storeMigration(original);
     s=next;
     invalidate();$('restorePanel').hidden=true;
+    showMigration();
     go(original||label==='Proyecto recuperado.'?resumeStage(s):'idea');notice(label);
-    if(onReplace) onReplace();
-    else $('migration').hidden=true;
   };
   if(hasWork) $('replaceDialog').showModal();
   else {replacement();replacement=null;}
 }
-function showMigration(data) {
-  $('migration').hidden=!legacyWarning(data)&&!s.migracion?.advertir;
-  $('migration').textContent='Este proyecto anterior contiene texto que pudo quedar incompleto o campos de modo simple que se ignoran. Revisa el original de la migración. Los registros históricos se conservan.';
+function showMigration() {
+  const note=$('migration');
+  note.hidden=!s.migracion;
+  note.querySelector('details').open=false;
 }
 function openProject(raw) {
   if(raw.length>24000000) throw Error('El proyecto supera 24 MB. La copia original sigue en tu archivo.');
@@ -76,7 +76,7 @@ function openProject(raw) {
     next.migracion.descriptivos=Object.keys(descriptive).filter(key=>hasText(data[key]));
     if(next.proto.modo==='simple'){next.proto.segunda_accion='';next.proto.segundo_resultado='';}
   }
-  return {data,next,legacy};
+  return {next,legacy};
 }
 const hints={
   problema:['Problema de sostenibilidad','Ejemplo: saber qué material se descarta y por qué. Distingue la hipótesis de un hecho.'],
@@ -519,8 +519,8 @@ $('restore').onchange=async()=>{
   try {
     if(file.size>24000000)throw Error('El proyecto supera 24 MB.');
     const raw=await file.text();
-    const {data,next,legacy}=openProject(raw);
-    replaceWith(next,'Proyecto recuperado.',legacy?raw:null,()=>showMigration(data));
+    const {next,legacy}=openProject(raw);
+    replaceWith(next,'Proyecto recuperado.',legacy?raw:null);
   } catch(error){notice(error.message);}
   finally{$('restore').value='';}
 };
@@ -563,9 +563,9 @@ try {
   migrationSource=localStorage.getItem('ecolab5_migration')||'';
   if(raw) {
     try {
-      const {data,next,legacy}=openProject(raw);s=next;
+      const {next,legacy}=openProject(raw);s=next;
       if(legacy)migrationBlocked=!storeMigration(raw);
-      showMigration(data);storageStatus(migrationBlocked?'original':'guardado');showRestored();
+      showMigration();storageStatus(migrationBlocked?'original':'guardado');showRestored();
     }
     catch(error){recover(raw);startup='El navegador conserva una copia del proyecto previo para recuperación. '+error.message;}
   } else $('storage').textContent='El guardado automático empieza al trabajar.';
