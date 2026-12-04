@@ -75,10 +75,10 @@ def build_backup(config):
             + common + "\n")
     build = ("CONSTRUIR | Propón o complementa ruta, hipótesis, tarea neutral, criterio observable y prototipo en una respuesta. "
              "Respeta las decisiones que el equipo ya consignó. Ruta conceptual y plantilla de interacción son dos decisiones distintas. "
-             "Configura una sola plantilla según el contrato. Describe solo las opciones y acciones que el prototipo permite ejecutar. "
+             "Configura una sola plantilla según el contrato y conserva el nombre del equipo. Describe solo opciones y acciones disponibles. "
              "Incluye los límites de la simulación. Devuelve únicamente los campos de esa plantilla.\n")
     improve = ("MEJORAR | Usa la V1 y los cambios del borrador. Propón el patch mínimo para el cambio elegido. "
-               "Conserva el diseño de prueba congelado. Si no hubo prueba externa, trata el cambio como revisión propia. "
+               "Conserva el nombre y el diseño de prueba congelado. Respeta los límites de longitud y la coherencia de controles y mensajes. Revisa el JSON completo antes de responder. Si no hubo prueba externa, trata el cambio como revisión propia. "
                "Una propuesta queda pendiente de reprueba; no declares que se comprobó ni añadas evidencia.\n")
     for path in (AGENT, AGENT_TEXT):
         write(path, agent)

@@ -99,6 +99,7 @@ function parseReply(raw) {
   throw error;
 }
 const withoutMedia = p => effective(p,false);
+const bridgeKeys = action => action==='construir'?[...patchKeys,...designs]:patchKeys;
 function clipped(value) {
   if(prose(value)) {
     const characters=Array.from(value);
@@ -113,11 +114,12 @@ function taskFor(project,action) {
   const id=Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');
   const modulo=CONFIG.knowledgeBase+'core/'+action+'.txt';
   const constructing=action==='construir';
-  const keys=constructing ? [...patchKeys,...designs] : patchKeys;
+  const keys=bridgeKeys(action);
+  const nombre=project.proto.nombre;
   const {problema, usuario, solucion, hallazgo, ruta, hipotesis, tarea, criterio}=project;
   const v1=project.v1 && withoutMedia(project.v1.proto);
-  const context=constructing ? {problema,usuario,solucion,hallazgo,ruta,hipotesis,tarea,criterio} : {
-    ruta,hipotesis,tarea,criterio,v1,cambio:project.cambio,motivo:project.motivo,
+  const context=constructing ? {nombre,problema,usuario,solucion,hallazgo,ruta,hipotesis,tarea,criterio} : {
+    nombre,ruta,hipotesis,tarea,criterio,v1,cambio:project.cambio,motivo:project.motivo,
     evidencia:project.motivo==='prueba externa'?{observacion:project.observacion,sugerencia:project.sugerencia,resultado:project.resultadoPrueba}:project.ensayo,
     cambios_borrador:Object.fromEntries(Object.entries(withoutMedia(project.proto)).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(v1[k])))
   };
@@ -125,49 +127,118 @@ function taskFor(project,action) {
   const contract={
     respuesta:{request_id:id,revision:project.revision,fuente:'modulo_no_accesible',patch:{accion:'Ejemplo de acción'}},
     fuentes:['modulo_leido','modulo_no_accesible'],
-    campos:keys, limites:limits, especificacion:{
-      plantillas:templateFields, camposComunes:sharedKeys, rutas:Object.keys(routes), modos:['simple','doble'], paletas:['bosque','oceano','arcilla'],
+    campos:keys, limites:Object.fromEntries(Object.entries(limits).filter(([key])=>keys.includes(key))), especificacion:{
+      plantillas:templateFields, camposComunes:sharedKeys.filter(key=>key!=='nombre'), rutas:Object.keys(routes), modos:['simple','doble'], paletas:['bosque','oceano','arcilla'],
       items:[{titulo:'1–60 caracteres',detalle:'1–240 caracteres'}], controles:[{etiqueta:'1–60 caracteres',opciones:['1–6 opciones, hasta 60 caracteres cada una']}],
       cantidades:'Hasta 6 items y hasta 4 controles; configurador: 2–4 controles; reserva: exactamente 2 (tipo y horario); proceso: al menos 2 pasos. Clásico: 3 pasos de hasta 120 caracteres, 1–6 opciones, respuestas vacías o una por opción. Solo en doble incluye segunda_accion y segundo_resultado.',
       calculadora:'Usa una cantidad 0–1000 por un factor fijo 0–1000; unidad y supuestos explícitos. Sin estimaciones de precios o impacto.'
     },
-    pauta:constructing?'Propón ruta y diseño si faltan. Vincula la tarea neutral y criterio a controles que sí existan. Incluye nombre, valor, límite, acción y confirmación; configura los campos de una sola plantilla.':'Devuelve cambios mínimos y deja intacto el diseño congelado. Conserva la funcionalidad y respeta cambios de borrador. Si no hubo prueba externa, trata la decisión como revisión propia.'
+    pauta:constructing?'Propón ruta y diseño si faltan. Vincula la tarea neutral y criterio a controles que sí existan. Conserva el nombre del equipo. Incluye valor, límite, acción y confirmación; configura una plantilla. Respeta los límites y revisa el JSON.':'Devuelve cambios mínimos. Conserva el nombre y el diseño de prueba congelado. Respeta los límites y los cambios del borrador. Mantén coherentes los controles y sus mensajes. Si no hubo prueba externa, trata el cambio como revisión propia. Revisa el JSON antes de responder.'
   };
   const text='ECOLAB BRIDGE 5.1 · capacidades Studio 5.3. '+RULES.format+' '+RULES.safety+' '+RULES.remote+'\n'+JSON.stringify({request_id:id,revision:project.revision,action,modulo,context:data,contrato:contract});
   return {id,action,rev:project.revision,text,modulo,shortened:JSON.stringify(data)!==JSON.stringify(context),raw:'',tool:'',sent:'sin confirmar'};
 }
-function checkReply(pending,project,raw) {
-  if(!pending || pending.rev!==project.revision) throw Error('La tarea ya no corresponde a esta revisión.');
-  const parsed=parseReply(raw);
+function fieldIssue(key,value,required) {
+  const title=labels[key];
+  if(own(limits,key)) {
+    if(!prose(value))return title+' debe ser texto.';
+    if(required&&!hasText(value))return title+' está vacío. Escribe un texto.';
+    if(value.length>limits[key])return title+' tiene '+value.length+' caracteres. El máximo es '+limits[key]+'. Acorta el texto.';
+  }
+  if(key==='factor'&&typeof value!=='number')return title+' debe ser un número.';
+  if(['pasos','opciones','respuestas','items','controles'].includes(key)&&!Array.isArray(value))return title+' debe ser una lista.';
+  if(['ruta','plantilla','modo','paleta'].includes(key)&&!prose(value))return title+' debe ser texto.';
+  return valueValid(key,value)?'':title+' no cumple el tipo, las opciones o los límites del contrato.';
+}
+function safePatch(value) {
+  if(prose(value))return cleanText(value);
+  if(Array.isArray(value))return value.every(safePatch);
+  if(record(value))return Object.values(value).every(safePatch);
+  return true;
+}
+function replyError(message,retry=message) {
+  const error=Error(message);error.retry=retry;return error;
+}
+function checkReply(pending,project,raw,edits=new Map()) {
+  if(!pending || pending.rev!==project.revision) throw replyError('Revisión obsoleta. Genera la tarea de la versión vigente.');
+  let parsed;
+  try {parsed=parseReply(raw);}
+  catch(error) {
+    error.retry='Estructura inválida: devuelve un único objeto JSON completo, sin claves duplicadas ni peligrosas.';
+    throw error;
+  }
   const {object:o}=parsed;
-  if(!record(o)||Object.keys(o).sort().join()!=='fuente,patch,request_id,revision') throw Error('La respuesta debe contener identificador, revisión, fuente y propuesta.');
+  if(!record(o)||Object.keys(o).sort().join()!=='fuente,patch,request_id,revision') throw replyError('Estructura inválida. Usa exactamente request_id, revision, fuente y patch.');
   if(o.request_id!==pending.id||o.revision!==pending.rev) {
-    const error=Error('Identificador o revisión de otra tarea. Pega la respuesta de la tarea vigente.');
+    const error=replyError(o.request_id!==pending.id?'Identificador incorrecto: la respuesta es de otra tarea.':'La revisión de otra tarea está obsoleta. Usa la revisión vigente.');
     error.foreignReply=true;
     throw error;
   }
-  if(!(pending.modulo?['modulo_leido','modulo_no_accesible']:['contrato_local']).includes(o.fuente)) throw Error('Fuente incompatible con la tarea.');
-  if(!record(o.patch)||!Object.keys(o.patch).length) throw Error('La propuesta está vacía o no es un objeto.');
-  const permitted=pending.action==='construir'?[...patchKeys,...designs]:patchKeys;
-  for(const [key,value] of Object.entries(o.patch)) {
-    if(!permitted.includes(key)|| !valueValid(key,value)) throw Error('Campo no permitido o inválido: '+(labels[key]||key)+'.');
+  if(!(pending.modulo?['modulo_leido','modulo_no_accesible']:['contrato_local']).includes(o.fuente)) throw replyError('Fuente incompatible con la tarea. Usa una fuente permitida por el contrato.');
+  if(!record(o.patch)||!Object.keys(o.patch).length) throw replyError('Estructura inválida: patch debe ser un objeto con campos.');
+  const permitted=bridgeKeys(pending.action), patch={}, corrections=[], issues=[];
+  for(const [key,original] of Object.entries(o.patch)) {
+    if(key!=='nombre'&&!permitted.includes(key)) throw replyError('Campo no permitido en esta tarea: '+(own(labels,key)?labels[key]:'campo desconocido')+'. Incluye solo campos autorizados.');
+    if(!safePatch(original))throw replyError('Contenido no permitido en «'+labels[key]+'». Pide una respuesta sin código, HTML ni enlaces.');
+    if(key==='nombre'){
+      if(!prose(original))throw replyError('El nombre tiene un tipo incorrecto. La IA debe omitir el campo nombre.');
+      if(original!==project.proto.nombre) corrections.push({campo:key,accion:'conservar nombre del equipo',original,valor:project.proto.nombre});
+      continue;
+    }
+    if(edits.has(key)) {
+      const value=edits.get(key);
+      if(value!==null&&!safePatch(value))throw replyError('Contenido no permitido en «'+labels[key]+'». Quita código, HTML y enlaces.');
+      if(value!==null)patch[key]=value;
+      corrections.push({campo:key,accion:value===null?'excluir propuesta':'editar texto',original,valor:value});
+    } else patch[key]=original;
   }
   const next=clone(project.proto);
-  for(const [key,value] of Object.entries(o.patch)) if(!designs.includes(key)) next[key]=value;
-  if(o.patch.items) next.imagenes=next.items.map(item=>project.proto.imagenes[project.proto.items.findIndex(old=>old.titulo===item.titulo)]||null);
-  if(next.modo==='simple') {next.segunda_accion='';next.segundo_resultado='';}
-  const active=activeKeys(next);
-  if(Object.keys(o.patch).some(key=>key!=='plantilla'&&!designs.includes(key)&&!active.includes(key))) throw Error('La propuesta incluye campos inactivos para la plantilla o modalidad elegida.');
-  if(next.plantilla==='clasico'&&next.respuestas.length&&next.respuestas.length!==next.opciones.length) throw Error('La cantidad de respuestas debe coincidir con las opciones.');
-  if(next.plantilla==='configurador'&&next.controles.length<2||next.plantilla==='reserva'&&next.controles.length!==2||next.plantilla==='proceso'&&next.items.length<2) throw Error('La cantidad de controles o pasos no coincide con la plantilla.');
+  for(const [key,value] of Object.entries(patch)) {
+    if(!designs.includes(key)&&!fieldIssue(key,value,false))next[key]=value;
+  }
+  if(next.modo==='simple'){next.segunda_accion='';next.segundo_resultado='';}
+  const active=activeKeys(next), required=requiredPrototypeText(next);
+  for(const [key,value] of Object.entries(patch)) {
+    if(key!=='plantilla'&&!designs.includes(key)&&!active.includes(key)) {
+      issues.push({key,value,message:labels[key]+' no se usa en la plantilla o modalidad elegida.',omit:true});
+      continue;
+    }
+    const message=fieldIssue(key,value,required.includes(key)||designs.slice(1).includes(key));
+    if(message) {
+      const previous=designs.includes(key)?project[key]:project.proto[key];
+      issues.push({key,value,message,edit:own(limits,key),omit:!fieldIssue(key,previous,required.includes(key)||designs.slice(1).includes(key))});
+    }
+  }
+  if(issues.length)return {...parsed,issues,corrections};
+  if(patch.items)next.imagenes=next.items.map(item=>project.proto.imagenes[project.proto.items.findIndex(old=>old.titulo===item.titulo)]||null);
+  const incompatible=(key,message)=>issues.push({key,value:patch[key],message,omit:own(patch,key)});
+  if(next.plantilla==='clasico'&&next.respuestas.length&&next.respuestas.length!==next.opciones.length)
+    incompatible(own(patch,'respuestas')?'respuestas':'opciones','Inconsistencia: debe haber una respuesta por opción o ninguna respuesta individual.');
+  if(next.plantilla==='configurador'&&next.controles.length<2||next.plantilla==='reserva'&&next.controles.length!==2)
+    incompatible(own(patch,'controles')?'controles':'plantilla','Inconsistencia en la cantidad de controles. Configurador requiere de 2 a 4; reserva, exactamente 2.');
+  if(next.plantilla==='proceso'&&next.items.length<2)
+    incompatible(own(patch,'items')?'items':'plantilla','Inconsistencia en la cantidad de pasos. El proceso requiere al menos 2.');
+  if(project.v1) {
+    const missing=required.find(key=>!hasText(next[key]));
+    if(missing)incompatible(own(patch,'modo')?'modo':'plantilla',labels[missing]+' está vacío y es obligatorio para esta mejora.');
+    for(const key of active) {
+      if(key===missing||own(patch,key)||issues.some(issue=>issue.key===key))continue;
+      if(!valueValid(key,next[key]))issues.push({key,message:labels[key]+' ya era inválido en el borrador. Corrígelo en el constructor o pide que la IA lo incluya en la propuesta.'});
+    }
+  }
+  if(issues.length)return {...parsed,issues,corrections};
   const old=withoutMedia(project.proto), proposed=withoutMedia(next);
   const changes={};
-  const touched=new Set([...Object.keys(o.patch),...Object.keys(old),...Object.keys(proposed)]);
+  const touched=new Set([...Object.keys(patch),...Object.keys(old),...Object.keys(proposed)]);
+  const comparable=value=>JSON.stringify(value,(_,v)=>prose(v)?v.trim().replace(/\s+/g,' '):v);
   for(const key of touched) {
     const before=designs.includes(key)?project[key]:old[key];
-    const after=designs.includes(key)?o.patch[key]:proposed[key];
-    if(JSON.stringify(before,(_,v)=>prose(v)?v.trim().replace(/\s+/g,' '):v)!==JSON.stringify(after,(_,v)=>prose(v)?v.trim().replace(/\s+/g,' '):v)) changes[key]=[before,after];
+    const after=designs.includes(key)?patch[key]:proposed[key];
+    if(comparable(before)!==comparable(after))changes[key]=[before,after];
   }
-  if(!Object.keys(changes).length) throw Error('La propuesta no contiene cambios efectivos.');
-  return {...parsed,changes,next};
+  if(!Object.keys(changes).length) {
+    const suffix=corrections.some(change=>change.campo==='nombre')?' Se conserva el nombre elegido por el equipo.':'';
+    throw replyError('La propuesta no contiene cambios efectivos.'+suffix);
+  }
+  return {...parsed,object:{...o,patch},issues,corrections,changes,next};
 }

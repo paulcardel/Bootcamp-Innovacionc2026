@@ -131,6 +131,7 @@ def replace_via_control(page, directory, obj, name):
 
 def workshop(page, browser, directory):
     source = {k:DEMO[k] for k in ("problema","usuario","solucion","hallazgo","recursos","pagador")}
+    page.locator("#f_nombre").fill("EcoMochila")
     for key in ("problema","usuario","solucion","hallazgo"):
         page.locator("#f_"+key).fill("Borrador previo")
         page.locator("#f_"+key).select_text()
@@ -165,11 +166,11 @@ def workshop(page, browser, directory):
     review(page,build,{"valor":"X"},request_id="de otro proyecto",error="Identificador")
     review(page,build,{"valor":"X"},revision=-1,error="revisión")
     review(page,build,{"valor":"X"},fuente="contrato_local",error="Fuente")
-    review(page,build,{"valor":"<script>alert(1)</script>"},error="Campo")
-    review(page,build,{"valor":"alert(1)"},error="Campo")
-    review(page,build,{"valor":"https://example.invalid/a"},error="Campo")
+    review(page,build,{"valor":"<script>alert(1)</script>"},error="Contenido no permitido")
+    review(page,build,{"valor":"alert(1)"},error="Contenido no permitido")
+    review(page,build,{"valor":"https://example.invalid/a"},error="Contenido no permitido")
     review(page,build,{"observacion":"falsa"},error="Campo")
-    review(page,build,{"factor":"12"},error="Campo")
+    review(page,build,{"plantilla":"calculadora","factor":"12"},error="debe ser un número")
     review(page,build,{"plantilla":"reserva","controles":[{"etiqueta":"Tipo","opciones":["Turno"]}]},error="cantidad")
     assert page.evaluate("!Object.hasOwn(Object.prototype,'polluted')")
     patch = {k:DEMO["v1"]["proto"][k] for k in ["plantilla","nombre","valor","limite","accion","resultado","items","controles"]}

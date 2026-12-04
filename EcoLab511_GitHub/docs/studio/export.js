@@ -84,7 +84,7 @@ function reportHTML(s) {
     ]))]:[]),
     group('Uso de IA y otras instrucciones',entries.length?entries:[['Registro','Sin instrucciones registradas']])
   ];
-  return '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Informe · '+escapeHTML(s.proto.nombre||'EcoLab')+'</title><style>body{font:16px/1.55 system-ui;max-width:900px;margin:20px auto;padding:0 16px;background:#f0f5f2;color:#17322d}body>header,section{background:white;padding:18px 24px;margin-bottom:12px;border:1px solid #c4d4cc;border-radius:12px}body>header{background:#16493f;color:white}dt{font-weight:bold}dd{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}h1,h2{margin:0 0 8px}@media print{body{background:white;margin:0}section{border:0;break-inside:auto}h2,dt{break-after:avoid}body>header{background:white;color:#17322d}.sim-actions{display:none!important}}'+prototypeCSS+'</style><header><p>ECOLAB · INFORME DE EMPRENDIMIENTO</p><h1>'+escapeHTML(s.proto.nombre||'Proyecto sin nombre')+'</h1><p>'+escapeHTML(s.equipo)+(s.demo?' · Demostración ficticia preparada':'')+'</p></header>'+sections.join('')+'<script>('+renderPrototype.toString()+')(document.getElementById("sim"),'+scriptJSON(effective(current.proto))+');</'+'script></html>';
+  return '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Informe · '+escapeHTML(s.proto.nombre||'EcoLab')+'</title><style>body{font:16px/1.55 system-ui;max-width:900px;margin:20px auto;padding:0 16px;background:#f0f5f2;color:#17322d}body>header,section{background:white;padding:18px 24px;margin-bottom:12px;border:1px solid #c4d4cc;border-radius:12px}body>header{background:#16493f;color:white}dt{font-weight:bold}dd{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}h1,h2{margin:0 0 8px}@media print{body{background:white;margin:0}section{border:0;break-inside:auto}h2,dt{break-after:avoid}body>header{background:white;color:#17322d}.sim-actions{display:none!important}}'+prototypeCSS+'</style><header><p>ECOLAB · INFORME DE EMPRENDIMIENTO</p><h1>'+escapeHTML(s.proto.nombre||'Proyecto sin nombre')+'</h1><p>'+escapeHTML(s.equipo)+(s.practica?' · Práctica con ejemplo ficticio':s.demo?' · Demostración ficticia preparada':'')+'</p></header>'+sections.join('')+'<script>('+renderPrototype.toString()+')(document.getElementById("sim"),'+scriptJSON(effective(current.proto))+');</'+'script></html>';
 }
 function exportFiles(s) {
   const files={};
@@ -92,6 +92,6 @@ function exportFiles(s) {
   files[deliverableNames.report]=reportHTML(s);
   files[deliverableNames.log]=journal(s);
   files[deliverableNames.project]=JSON.stringify(s,null,2);
-  files['LEEME.txt']=['EcoLab 5.3 · '+s.equipo+(s.demo?' · Demostración ficticia':''),'Entrega por el canal privado indicado por el docente.','',...reportStatus(s),'','Archivos incluidos:',...Object.keys(files),'LEEME.txt'].join('\n');
+  files['LEEME.txt']=['EcoLab 5.3 · '+s.equipo+(s.practica?' · Práctica con ejemplo ficticio':s.demo?' · Demostración ficticia':''),'Entrega por el canal privado indicado por el docente.','',...reportStatus(s),'','Archivos incluidos:',...Object.keys(files),'LEEME.txt'].join('\n');
   return files;
 }

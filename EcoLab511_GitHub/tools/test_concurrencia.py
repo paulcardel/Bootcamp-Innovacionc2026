@@ -96,6 +96,7 @@ async def session(browser,url,index,directory,arrivals,ready,middle,again):
         # Emitir el mismo número de ediciones para todos los códigos.
         await page.locator("#f_equipo").select_option("E0"+str(index+1))
         await page.locator("#f_arista").select_option(sector)
+        await page.locator("#f_nombre").fill(name)
         for key in ("problema","usuario","solucion","hallazgo"):
             await page.locator("#f_"+key).fill(f"{key} fixture exclusivo {name}")
         await nav(page,"diseno")

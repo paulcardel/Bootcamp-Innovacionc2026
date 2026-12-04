@@ -25,6 +25,7 @@
       "additionalProperties": false,
       "properties": {
         "nombre": {
+          "description": "Campo heredado. Las tareas actuales excluyen nombre del patch y Studio conserva el nombre del equipo.",
           "type": "string",
           "maxLength": 60,
           "pattern": "^[^<>]*$"

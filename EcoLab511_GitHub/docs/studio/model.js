@@ -39,7 +39,7 @@ const hasText = value => prose(value) && Boolean(value.trim());
 const legacyKeys = ['nombre','valor','limite','accion','resultado','modo','pregunta','pasos','opciones','respuestas','segunda_accion','segundo_resultado'];
 const limits = {nombre:60,valor:240,pregunta:120,accion:48,resultado:240,segunda_accion:48,segundo_resultado:180,limite:300,hipotesis:1600,tarea:1600,criterio:1600,unidad:36,supuestos:300};
 const mediaKeys = ['imagen','alt','imagenes','ilustracion'];
-const patchKeys = Object.keys(prototypes).filter(key => !mediaKeys.includes(key));
+const patchKeys = Object.keys(prototypes).filter(key => key!=='nombre' && !mediaKeys.includes(key));
 const sharedKeys = ['nombre','valor','limite','paleta','accion','resultado'];
 const templateFields = {
   clasico:['modo','pregunta','pasos','opciones','respuestas'],
@@ -52,7 +52,7 @@ const fresh = () => ({
   ...Object.fromEntries(narrative.map(key => [key,''])), proto:clone(prototypes),
   v1:null,v2:null,log:[],demo:false,visitaTipo:'propia',visitante:'',colegio:'pendiente',resultadoPrueba:'no realizada',
   visitaTipo2:'propia',visitante2:'',colegio2:'pendiente',reprueba:'no realizada',motivo:'revision propia',pending:null,
-  ultimaEtapa:'',inicioReloj:null,descargaIniciada:false,correcciones:[],notasSinClasificar:[]
+  ultimaEtapa:'',inicioReloj:null,descargaIniciada:false,correcciones:[],notasSinClasificar:[],mejoraManual:false,practica:false
 });
 function cleanText(value) {
   return prose(value) && !/[<>]|(?:https?:|data:|javascript:|www\.)\S|\b(?:alert|eval|fetch|Function)\s*\(|\b(?:document|window)\s*\./i.test(value);
@@ -105,11 +105,13 @@ function effective(p, media = true) {
 function meaningful(p) {
   return JSON.stringify(effective(p),(_,v)=>prose(v)?v.trim().replace(/\s+/g,' '):v);
 }
-function prototypeProblem(p) {
-  const required = ['nombre','valor','limite','accion','resultado',...(p.plantilla==='clasico'?['pregunta']:[]),
+function requiredPrototypeText(p) {
+  return ['nombre','valor','limite','accion','resultado',...(p.plantilla==='clasico'?['pregunta']:[]),
     ...(p.plantilla==='clasico' && p.modo==='doble'?['segunda_accion','segundo_resultado']:[]),
     ...(p.plantilla==='calculadora'?['unidad','supuestos']:[])];
-  const missing = required.find(k=>!hasText(p[k]));
+}
+function prototypeProblem(p) {
+  const missing = requiredPrototypeText(p).find(k=>!hasText(p[k]));
   if (missing) return 'Completa «'+labels[missing]+'» en Personalizar prototipo.';
   const invalid = activeKeys(p).find(k=>!valueValid(k,p[k]));
   if (invalid) return 'Revisa el formato, la cantidad y la longitud de «'+labels[invalid]+'». Tu texto se conserva.';
@@ -159,6 +161,8 @@ function normalizeProject(data) {
   result.revision=Number.isSafeInteger(data.revision)&&data.revision>=0&&data.revision<Number.MAX_SAFE_INTEGER-10000?data.revision:0;
   result.log=Array.isArray(data.log)?clone(data.log):[];
   result.demo=data.demo===true;
+  result.practica=data.practica===true;
+  result.mejoraManual=data.mejoraManual===true;
   if(data.migracion?.origen==='ecolab5 sin esquema explícito') {
     const {revision,advertir,evidencia,descriptivos}=data.migracion;
     result.migracion={origen:data.migracion.origen,revision:Number.isSafeInteger(revision)?revision:result.revision,
