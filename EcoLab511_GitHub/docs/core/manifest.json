@@ -1,5 +1,5 @@
 {
-  "version": "5.1",
+  "version": "5.3",
   "entry": "SUPER_SKILL.txt",
   "modules": {
     "teoria": "teoria.txt",
@@ -12,5 +12,7 @@
   },
   "protocol": "bridge.schema.json",
   "examples": "../examples/index.json",
-  "note": "Construir y mejorar incorporan reglas comunes. Consultar solo el módulo de la tarea."
+  "note": "Consultar solo el módulo de la tarea. Responder con un bloque de código delimitado con lenguaje json y un objeto JSON válido.",
+  "bridge": "5.1",
+  "project_schema": 2
 }

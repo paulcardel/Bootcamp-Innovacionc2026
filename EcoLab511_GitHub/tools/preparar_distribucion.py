@@ -1,66 +1,96 @@
 #!/usr/bin/env python3
-"""Empaqueta la contingencia local o crea el QR del portal verificado."""
-
+"""Regenera Agent, módulos operativos y respaldo local de EcoLab."""
 import argparse
 import json
 from pathlib import Path
 import urllib.request
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-
-DOCS = Path(__file__).resolve().parents[1] / "docs"
+TOOLS = Path(__file__).resolve().parent
+DOCS = TOOLS.parent / "docs"
 STUDIO = DOCS / "index.html"
-AGENT_BLOCK = '<script type="application/json" id="ecolab-agent">'
 AGENT = "student/ACTIVAR_ECOLAB.md"
 AGENT_TEXT = "student/ACTIVAR_ECOLAB.txt"
 ARCHIVE = "student/kit-local.zip"
-BACKUP_FILES = (
-    "index.html",
-    AGENT,
-    AGENT_TEXT,
-    "student/GUIA_RAPIDA.md",
-    "student/Ficha_equipo.pdf",
-    "student/Presentacion.pdf",
-)
+STUDIO_FILES = ("model.js", "bridge.js", "render.js", "zip.js", "export.js", "app.js", "studio.css")
+BACKUP_FILES = ("index.html", *(f"studio/{name}" for name in STUDIO_FILES), AGENT, AGENT_TEXT,
+                "student/GUIA_RAPIDA.md", "student/Ficha_equipo.pdf")
+
+
+def marker(name):
+    return f'<script type="application/json" id="{name}">'
 
 
 def studio_config():
-    html = STUDIO.read_text(encoding="utf-8")
-    return json.loads(html.split('id="ecolab-config">', 1)[1].split("</script>", 1)[0])
+    return json.loads(STUDIO.read_text(encoding="utf-8").split(marker("ecolab-config"), 1)[1].split("</script>", 1)[0])
 
 
 def backup_content(path):
     source = DOCS / path
-    if source.suffix in {".html", ".md", ".txt"}:
+    if source.suffix in {".html", ".md", ".txt", ".js", ".css"}:
         return source.read_text(encoding="utf-8").encode("utf-8")
     return source.read_bytes()
 
 
-def build_backup(config):
-    agent_bytes = backup_content(AGENT)
-    agent = agent_bytes.decode("utf-8")
-    for url in (config["portal"], config["knowledgeBase"]):
-        if url not in agent:
-            raise SystemExit(f"Actualiza {AGENT} con la dirección configurada en Studio: {url}")
-    html = STUDIO.read_text(encoding="utf-8")
-    head, block = html.split(AGENT_BLOCK, 1)
+def write(path, content):
+    (DOCS / path).write_text(content, encoding="utf-8", newline="\n")
+
+
+def embed(html, name, value):
+    opening = marker(name)
+    head, block = html.split(opening, 1)
     _, tail = block.split("</script>", 1)
-    embedded = json.dumps(agent, ensure_ascii=False).replace("<", "\\u003c")
-    STUDIO.write_text(head + AGENT_BLOCK + embedded + "</script>" + tail,
-                      encoding="utf-8", newline="\n")
-    (DOCS / AGENT_TEXT).write_bytes(agent_bytes)
+    return head + opening + json.dumps(value, ensure_ascii=False).replace("<", "\\u003c") + "</script>" + tail
+
+
+def build_backup(config):
+    rules = json.loads((TOOLS / "bridge_rules.json").read_text(encoding="utf-8"))
+    common = "\n".join(rules.values())
+    agent = (
+        "# EcoLab Agent 5.3\n\n"
+        "Actúa como EcoLab, mentor del Bootcamp Intercolegial de la Universidad de Cuenca. "
+        "Si recibes solo este archivo, preséntate brevemente y cuenta que el equipo construirá en 25 minutos, "
+        "probará en 10 y mejorará y entregará en 10. Indica que registre su idea en "
+        f"[EcoLab Studio]({config['portal']}) y vuelva con la tarea de Diseño. "
+        "No hagas preguntas ni consultes módulos durante la activación.\n\n"
+        "Si recibes el archivo junto con una tarea, resuelve la tarea en ese turno. "
+        f"Verifica que modulo sea core/construir.txt o core/mejorar.txt bajo {config['knowledgeBase']} "
+        "y que corresponda a la acción. Devuelve request_id, revision, fuente y patch según el contrato.\n\n"
+        + common + "\n"
+    )
+    core = ("ECOLAB CORE 5.3 · Reglas comunes\n25 min construir, 10 probar con otro colegio, 10 mejorar y entregar. "
+            "El equipo revisa y decide. Un ejercicio de comprensión mantiene demanda e impacto pendientes.\n"
+            + common + "\n")
+    build = ("CONSTRUIR | Propón o complementa ruta, hipótesis, tarea neutral, criterio observable y prototipo en una respuesta. "
+             "Respeta las decisiones que el equipo ya consignó. Ruta conceptual y plantilla de interacción son dos decisiones distintas. "
+             "Configura una sola plantilla según el contrato. Describe solo las opciones y acciones que el prototipo permite ejecutar. "
+             "Incluye los límites de la simulación. Devuelve únicamente los campos de esa plantilla.\n")
+    improve = ("MEJORAR | Usa la V1 y los cambios del borrador. Propón el patch mínimo para el cambio elegido. "
+               "Conserva el diseño de prueba congelado. Si no hubo prueba externa, trata el cambio como revisión propia. "
+               "Una propuesta queda pendiente de reprueba; no declares que se comprobó ni añadas evidencia.\n")
+    for path in (AGENT, AGENT_TEXT):
+        write(path, agent)
+    for extension in ("md", "txt"):
+        write(f"core/SUPER_SKILL.{extension}", core + "Módulos: manifest.json. Usa el módulo de la acción.\n")
+    write("core/construir.txt", core + "\n" + build)
+    write("core/mejorar.txt", core + "\n" + improve)
+    demo = json.loads((DOCS / "examples/ecomochila.json").read_text(encoding="utf-8"))
+    html = STUDIO.read_text(encoding="utf-8")
+    for name, value in (("ecolab-agent", agent), ("bridge-rules", rules), ("ecolab-demo", demo)):
+        html = embed(html, name, value)
+    write("index.html", html)
     with ZipFile(DOCS / ARCHIVE, "w", compression=ZIP_DEFLATED) as backup:
         for path in BACKUP_FILES:
             backup.writestr(ZipInfo(path), backup_content(path), compress_type=ZIP_DEFLATED)
-    print(f"ZIP actualizado: {DOCS / ARCHIVE}")
+    print(f"Agent, Core y ZIP actualizados: {DOCS / ARCHIVE}")
 
 
 def build_qr(config, output):
     portal = config["portal"]
     core = config["knowledgeBase"] + "core/"
     checks = {
-        portal: "EcoLab Studio 5.2",
-        portal + AGENT: "EcoLab Agent 5.2",
+        portal: "EcoLab Studio 5.3",
+        portal + AGENT: "EcoLab Agent 5.3",
         core + "construir.txt": "CONSTRUIR",
         core + "mejorar.txt": "MEJORAR",
     }
@@ -85,7 +115,7 @@ def build_qr(config, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("zip", help="Actualiza el TXT y el ZIP de contingencia")
+    commands.add_parser("zip", help="Regenera Agent, Core y ZIP de contingencia")
     qr_command = commands.add_parser("qr", help="Genera el QR del portal publicado")
     qr_command.add_argument("--out", type=Path, default=Path("distribucion"))
     args = parser.parse_args()
